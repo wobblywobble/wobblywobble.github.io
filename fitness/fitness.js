@@ -33,18 +33,6 @@ $("auth-form").addEventListener("submit", async (e) => {
   if (error) showAuthMessage(error.message, true);
 });
 
-$("signup").addEventListener("click", async () => {
-  if (!$("auth-form").reportValidity()) return;
-  showAuthMessage("Creating account…");
-  const { data, error } = await db.auth.signUp({
-    email: $("email").value,
-    password: $("password").value,
-    options: { emailRedirectTo: location.origin + location.pathname },
-  });
-  if (error) return showAuthMessage(error.message, true);
-  if (!data.session) showAuthMessage("Check your email for a confirmation link, then come back and sign in.");
-});
-
 $("signout").addEventListener("click", () => db.auth.signOut());
 
 db.auth.onAuthStateChange((_event, session) => {
