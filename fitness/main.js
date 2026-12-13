@@ -56,6 +56,7 @@ db.auth.onAuthStateChange((_event, session) => {
     $("today-label").textContent = fmt(new Date(), { weekday: "long", month: "long", day: "numeric" });
     loadStreak();
     // Goals first (the rings need them), then let layout settle so charts can measure their width.
+    loadMyExercises();
     loadGoals().finally(() => setTimeout(async () => { if (!(await finishOuraSignIn())) showTab(currentTab); }, 0));
   }
   signedInBefore = signedIn;

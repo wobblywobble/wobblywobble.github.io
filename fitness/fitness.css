@@ -200,3 +200,30 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .small-print { font-size: .8rem; margin-bottom: 1.5rem; }
 #connect-msg:not(:empty) { margin: 0 0 1rem; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--text); }
 #connect-msg.error:not(:empty) { color: #ffb4ab; }
+
+/* ---------- Exercises in the log form ---------- */
+.exercise-box { border: 1px solid var(--line); border-radius: 14px; padding: .9rem; margin-bottom: 1rem; background: var(--card-2); }
+.ex-title { font-size: .85rem; font-weight: 600; margin-bottom: .6rem; }
+.ex-title span { color: var(--muted); font-weight: 400; margin-left: .3rem; }
+.ex-row { border-top: 1px solid var(--line); padding: .75rem 0 .2rem; }
+.ex-row:first-child { border-top: none; padding-top: 0; }
+.ex-top { display: flex; gap: .5rem; align-items: center; }
+.ex-top select { margin-top: 0; flex: 1; }
+.ex-custom { margin-top: .5rem; }
+.ex-nums { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: .5rem; margin-top: .6rem; }
+.ex-nums label { margin-bottom: .3rem; }
+.ex-nums input, .ex-nums select { background: var(--card); }
+.ex-unit { width: auto; }
+.ex-hint { font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; min-height: 1.2em; margin-bottom: .4rem; }
+.ex-hint .link-btn { font-size: .8rem; }
+.exercise-box > button { margin-top: .4rem; }
+.ex-line { font-size: .85rem; color: var(--muted); margin-top: .15rem; padding-left: 1.1rem; }
+.ex-line span { color: var(--text); }
+
+/* ---------- Pull-ups card ---------- */
+.pullups { display: grid; grid-template-columns: 1fr auto; gap: .8rem 1.5rem; align-items: center; }
+.pu-total { font-family: var(--display); font-weight: 700; font-size: 3.4rem; line-height: 1; margin: .2rem 0; color: var(--text); }
+.pu-side { display: flex; gap: 1.5rem; }
+.pu-num { font-family: var(--display); font-weight: 700; font-size: 1.9rem; line-height: 1.1; }
+#pu-quick { grid-column: 1 / -1; justify-self: start; }
+@media (min-width: 700px) { .pullups { grid-template-columns: 1fr auto auto; } #pu-quick { grid-column: auto; justify-self: end; } }

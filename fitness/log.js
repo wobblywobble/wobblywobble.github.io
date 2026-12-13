@@ -2,6 +2,7 @@
 let selectedType = "running";
 let weekStart = mondayOf(new Date());
 let weekSteps = [];
+let setsByWorkout = {};
 
 function renderTypePicker() {
   const box = $("type-picker");
@@ -19,6 +20,7 @@ function renderTypePicker() {
     box.appendChild(b);
   }
   document.querySelectorAll(".run-only").forEach((el) => (el.hidden = selectedType !== "running"));
+  $("exercise-box").hidden = selectedType === "running";
 }
 
 $("w-unit").value = prefs.distanceUnit;
@@ -41,9 +43,17 @@ $("workout-form").addEventListener("submit", async (e) => {
   };
   btn.disabled = true;
   flash(msg, "Saving…");
-  const { error } = await db.from("workouts").insert(row);
+  const { data: saved, error } = await db.from("workouts").insert(row).select("id").single();
+  if (error) { btn.disabled = false; return flash(msg, friendlyError(error), true); }
+  const exercises = $("exercise-box").hidden ? [] : exerciseValues();
+  if (exercises.length) {
+    const { error: exErr } = await db.from("exercise_sets").insert(
+      exercises.map((x) => ({ ...x, workout_id: saved.id, performed_on: row.workout_date })));
+    if (exErr) { btn.disabled = false; return flash(msg, "Workout saved, but the exercises didn't: " + friendlyError(exErr), true); }
+  }
   btn.disabled = false;
-  if (error) return flash(msg, friendlyError(error), true);
+  clearExercises();
+  loadMyExercises();
   flash(msg, "Saved ✅");
   stale.progress = true;
   loadStreak();
@@ -77,9 +87,15 @@ async function loadWeek() {
     $("days").textContent = friendlyError(error);
     return;
   }
-  const { data: steps } = await db.from("daily_steps").select("day, steps")
-    .gte("day", toISO(weekStart)).lte("day", toISO(end));
+  const [{ data: steps }, { data: sets }] = await Promise.all([
+    db.from("daily_steps").select("day, steps").gte("day", toISO(weekStart)).lte("day", toISO(end)),
+    db.from("exercise_sets").select("workout_id, exercise, sets, reps, weight, weight_unit")
+      .gte("performed_on", toISO(weekStart)).lte("performed_on", toISO(end)).order("created_at"),
+  ]);
   weekSteps = steps || [];
+  setsByWorkout = {};
+  for (const x of sets || []) (setsByWorkout[x.workout_id] ??= []).push(x);
+  loadPullups();
   renderRings(data);
   renderSummary(data);
   renderDays(data);
@@ -255,6 +271,12 @@ function workoutRow(r) {
   const line = document.createElement("div");
   line.append(typeTag(r.type), parts.length ? `  ${parts.join(" · ")}` : "");
   info.appendChild(line);
+  for (const x of setsByWorkout[r.id] || []) {
+    const e = document.createElement("div"); e.className = "ex-line";
+    const nm = document.createElement("span"); nm.textContent = x.exercise;
+    e.append(nm, ` ${setsText(x)}`);
+    info.appendChild(e);
+  }
   if (r.notes) {
     const n = document.createElement("div"); n.className = "notes"; n.textContent = r.notes;
     info.appendChild(n);
@@ -266,7 +288,7 @@ function workoutRow(r) {
   del.setAttribute("aria-label", "Delete workout");
   del.textContent = "✕";
   del.addEventListener("click", async () => {
-    if (!confirm(`Delete this ${t.label.toLowerCase()} workout?`)) return;
+    if (!confirm(`Delete this ${t.label.toLowerCase()} workout${(setsByWorkout[r.id] || []).length ? " and its exercises" : ""}?`)) return;
     const { error } = await db.from("workouts").delete().eq("id", r.id);
     if (error) return alert(error.message);
     stale.progress = true;

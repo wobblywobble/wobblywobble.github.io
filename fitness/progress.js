@@ -37,9 +37,11 @@ async function loadProgress() {
     .order("workout_date");
   if (error) { msg.textContent = friendlyError(error); return; }
   msg.textContent = "";
-  const [{ data: stepRows }, { data: allSteps }] = await Promise.all([
+  const [{ data: stepRows }, { data: allSteps }, { data: puRows }, { data: puTotal }] = await Promise.all([
     db.from("daily_steps").select("day, steps").gte("day", toISO(rangeStart)).order("day"),
     db.rpc("total_steps"),
+    db.from("exercise_sets").select("performed_on, sets, reps").ilike("exercise", "pull-up").gte("performed_on", toISO(rangeStart)),
+    db.rpc("total_pullups"),
   ]);
 
   // Bucket by week (index 0 = oldest week in range).
@@ -73,6 +75,8 @@ async function loadProgress() {
   for (const r of stepRows || []) { const i = idx(r.day); if (i >= 0 && i < progressWeeks) stepsPerWeek[i] += r.steps || 0; }
   const rangeSteps = stepsPerWeek.reduce((a, v) => a + v, 0);
   const allTimeSteps = Number(allSteps) || 0;
+  const pullupsPerWeek = weeks.map(() => 0);
+  for (const r of puRows || []) { const i = idx(r.performed_on); if (i >= 0 && i < progressWeeks) pullupsPerWeek[i] += (r.sets || 0) * (r.reps || 0); }
   const totalMin = Object.values(minutes).flat().reduce((s, v) => s + v, 0);
 
   const tiles = $("progress-tiles");
@@ -82,7 +86,8 @@ async function loadProgress() {
     tile("Week streak", String(streak), streak === 1 ? "week in a row" : "weeks in a row"),
     tile("Running", `${round(totalDist, 1)} ${unit}`, `${minutesText(totalMin)} active in total`),
     tile("Steps", stepsText(rangeSteps), `in this period · ${stepsText(rangeSteps / Math.max(1, (stepRows || []).length))} a day`),
-    tile("All-time steps", stepsText(allTimeSteps), "since you connected Garmin")
+    tile("All-time steps", stepsText(allTimeSteps), "since you connected Garmin"),
+    tile("Pull-ups", stepsText(pullupsPerWeek.reduce((a, v) => a + v, 0)), `in this period · ${stepsText(Number(puTotal) || 0)} all time`)
   );
 
   // ---- Charts ----
@@ -103,6 +108,13 @@ async function loadProgress() {
     format: (v) => minutesText(v),
     emptyText: "No workout minutes logged in this period yet.",
     ariaLabel: "Active minutes per week by type",
+  });
+  columnChart($("chart-pullups"), {
+    labels: weeks, integer: true, xLabel, title: weekTitle,
+    series: [{ name: "Pull-ups", color: ACCENT.teal, values: pullupsPerWeek }],
+    format: (v) => stepsText(v),
+    emptyText: "No pull-ups logged yet. Add a Pull-up exercise when you log a workout.",
+    ariaLabel: "Pull-ups per week",
   });
   columnChart($("chart-steps"), {
     labels: weeks, integer: true, xLabel, title: weekTitle,

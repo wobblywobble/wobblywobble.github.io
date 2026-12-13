@@ -55,9 +55,11 @@
 - Plain HTML/CSS/JS, no build step. Loads `../config.js` and supabase-js v2 from jsDelivr.
   Scripts, in load order: `common.js` (db client, TYPES + colors, date/unit helpers),
   `charts.js` (hand-built SVG stacked-column and line charts with tap tooltips and a
-  "Show as table" view), `log.js`, `progress.js`, `weight.js`, `recovery.js`, `connect.js`,
+  "Show as table" view), `exercises.js` (preset exercise list, exercise rows with "last time"
+  hint, pull-up tally), `log.js`, `progress.js`, `weight.js`, `recovery.js`, `connect.js`,
   `main.js` (sign-in + tabs).
-- Tabs: **Week** (`log`: goal rings for steps / workouts / minutes / running, log a workout,
+- Tabs: **Week** (`log`: goal rings for steps / workouts / minutes / running, pull-ups card
+  (all-time / this week / best day), log a workout with optional exercises (sets × reps @ weight),
   Monday–Sunday week view), **Progress** (headline numbers incl. step totals + all-time step
   tally; workouts / minutes / steps / running distance per week), **Recovery** (Oura sleep per
   night + readiness), **Weight**, and **Connections** (`connect`: link Garmin and Oura).
@@ -69,6 +71,9 @@
   - `daily_steps` (Garmin) and `daily_recovery` (Oura: sleep_seconds, sleep_score,
     readiness_score…): written only by the sync function, read-only for the owner.
     `total_steps()` returns the all-time step tally.
+  - `exercise_sets`: workout_id (cascade delete), performed_on, exercise (preset or custom name),
+    sets, reps, weight + weight_unit (null = bodyweight). Pull-ups = sets × reps where
+    lower(exercise) = 'pull-up'; `total_pullups()` returns the all-time tally.
   - `body_weights`: measured_on, weight, unit (lb | kg); one entry per day
     (unique user_id + measured_on, saved with upsert).
   - `user_goals`: one row per person: workouts_per_week, minutes_per_week, run_distance + run_unit,
@@ -84,4 +89,4 @@
 - Can be added to the phone's home screen (manifest + icons in `fitness/`).
 - Test at phone size by stubbing the supabase-js CDN script in Playwright (the cloud session
   can't reach the Supabase project URL directly).
-- Ideas not built yet: edit a workout, lift history and personal records.
+- Ideas not built yet: edit a workout, per-exercise history charts and personal records.

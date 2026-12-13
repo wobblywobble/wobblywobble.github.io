@@ -73,6 +73,19 @@
         </div>
         <div class="rings" id="rings"></div>
 
+        <section class="card pullups" id="pullups-card">
+          <div class="pu-main">
+            <div class="tile-label">Total pull-ups</div>
+            <div class="pu-total" id="pu-total">—</div>
+            <div class="tile-sub">all time</div>
+          </div>
+          <div class="pu-side">
+            <div><div class="tile-label">This week</div><div class="pu-num" id="pu-week">—</div></div>
+            <div><div class="tile-label">Best day</div><div class="pu-num" id="pu-best">—</div></div>
+          </div>
+          <button type="button" class="ghost small" id="pu-quick">+ Log pull-ups</button>
+        </section>
+
         <div class="two-col">
           <section class="card">
             <h2>Log a workout</h2>
@@ -87,6 +100,11 @@
                     <select id="w-unit"><option value="mi">mi</option><option value="km">km</option></select>
                   </span>
                 </label>
+              </div>
+              <div class="exercise-box" id="exercise-box">
+                <div class="ex-title">Exercises <span>optional</span></div>
+                <div id="exercise-list"></div>
+                <button type="button" id="add-exercise" class="ghost small">+ Add exercise</button>
               </div>
               <label>Notes <textarea id="w-notes" rows="2" placeholder="e.g. Squat 5x5 @ 135 lb, Fran in 6:42, easy pace…"></textarea></label>
               <button type="submit" class="primary">Save workout</button>
@@ -129,6 +147,10 @@
             <div id="chart-minutes" class="chart"></div>
           </section>
         </div>
+        <section class="card">
+          <h2>Pull-ups per week</h2>
+          <div id="chart-pullups" class="chart"></div>
+        </section>
         <section class="card">
           <h2>Steps per week</h2>
           <div id="chart-steps" class="chart"></div>
@@ -285,6 +307,7 @@
   <script src="../config.js"></script>
   <script src="common.js"></script>
   <script src="charts.js"></script>
+  <script src="exercises.js"></script>
   <script src="log.js"></script>
   <script src="progress.js"></script>
   <script src="weight.js"></script>
