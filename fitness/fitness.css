@@ -181,3 +181,22 @@ button:disabled { opacity: .6; cursor: default; }
 /* ---------- Goals dialog ---------- */
 dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px; padding: 1.5rem; width: min(420px, calc(100% - 2rem)); }
 dialog::backdrop { background: rgba(0,0,0,.6); }
+
+/* ---------- Header extras ---------- */
+.head-right { display: flex; align-items: center; gap: .5rem; flex: none; }
+.head-right .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rings { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+
+/* ---------- Connections ---------- */
+.status { font-size: .75rem; font-weight: 500; padding: .3rem .6rem; border-radius: 8px; background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.status.good { background: var(--green-tint); color: var(--green-text); border-color: transparent; }
+.status.bad { background: #3d2323; color: #ffb4ab; border-color: transparent; }
+.steps-list { padding-left: 1.2rem; margin: 1rem 0 1.2rem; color: var(--text); font-size: .92rem; line-height: 1.55; }
+.steps-list li { margin-bottom: .55rem; }
+.steps-list a { color: var(--orange); }
+.copy-row { display: block; margin: .35rem 0; color: var(--muted); font-size: .85rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; background: var(--card-2); border: 1px solid var(--line); border-radius: 6px; padding: .1rem .4rem; color: var(--text); user-select: all; word-break: break-all; }
+.detail { color: var(--muted); font-size: .9rem; margin: 1rem 0; }
+.small-print { font-size: .8rem; margin-bottom: 1.5rem; }
+#connect-msg:not(:empty) { margin: 0 0 1rem; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--text); }
+#connect-msg.error:not(:empty) { color: #ffb4ab; }

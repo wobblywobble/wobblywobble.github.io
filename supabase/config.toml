@@ -1,0 +1,5 @@
+project_id = "mxoyethwsgciwufbvdrb"
+
+[functions.fitness-sync]
+# The function checks the caller itself: a signed-in user's token, or the schedule's secret.
+verify_jwt = false

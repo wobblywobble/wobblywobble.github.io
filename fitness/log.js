@@ -1,11 +1,13 @@
 // "Log" tab: add workouts and see one week at a time.
 let selectedType = "running";
 let weekStart = mondayOf(new Date());
+let weekSteps = [];
 
 function renderTypePicker() {
   const box = $("type-picker");
   box.replaceChildren();
   for (const [key, t] of Object.entries(TYPES)) {
+    if (t.importedOnly) continue;
     const b = document.createElement("button");
     b.type = "button";
     b.className = "type-btn";
@@ -75,6 +77,9 @@ async function loadWeek() {
     $("days").textContent = friendlyError(error);
     return;
   }
+  const { data: steps } = await db.from("daily_steps").select("day, steps")
+    .gte("day", toISO(weekStart)).lte("day", toISO(end));
+  weekSteps = steps || [];
   renderRings(data);
   renderSummary(data);
   renderDays(data);
@@ -85,6 +90,7 @@ const RING_ICONS = {
   workouts: '<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 11.5l2 2M19.5 10.5l2 2M11.5 2.5l2 2M10.5 19.5l2 2"/>',
   minutes:  '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/>',
   running:  '<path d="M13 4.5a1.5 1.5 0 1 0 0-.01M7 21l3-6 3 2v4M10 15l1-5 3 2 3 1M8 11l3-1"/>',
+  steps:    '<path d="M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 16h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 20h4v.5a2 2 0 0 1-4 0z"/>',
 };
 
 function ringCard({ key, title, color, value, goal, big, goalText, footer }) {
@@ -134,14 +140,21 @@ function renderRings(rows) {
     .reduce((s, r) => s + distanceIn(Number(r.distance), r.distance_unit, unit), 0), 1);
   const left = (v, g, fmtFn) => v >= g ? "Goal reached — nice work" : `${fmtFn(g - v)} to your goal`;
 
+  const stepTotal = weekSteps.reduce((a, r) => a + (r.steps || 0), 0);
+  const stepGoal = goals.steps_per_day * 7;
+  const stepsBig = stepTotal >= 100000 ? `${round(stepTotal / 1000, 0)}K` : stepTotal >= 10000 ? `${round(stepTotal / 1000, 1)}K` : stepsText(stepTotal);
+
   $("rings").replaceChildren(
-    ringCard({ key: "workouts", title: "Workouts", color: ACCENT.orange, value: count, goal: goals.workouts_per_week,
+    ringCard({ key: "steps", title: "Steps", color: ACCENT.orange, value: stepTotal, goal: stepGoal,
+      big: stepsBig, goalText: `${stepGoal >= 10000 ? round(stepGoal / 1000, 1) + "K" : stepsText(stepGoal)} goal`,
+      footer: weekSteps.length ? left(stepTotal, stepGoal, (n) => `${stepsText(n)} steps`) : "Connect Garmin to count steps" }),
+    ringCard({ key: "workouts", title: "Workouts", color: ACCENT.teal, value: count, goal: goals.workouts_per_week,
       big: String(count), goalText: `${goals.workouts_per_week} workout goal`,
       footer: left(count, goals.workouts_per_week, (n) => `${n} more workout${n === 1 ? "" : "s"}`) }),
-    ringCard({ key: "minutes", title: "Active minutes", color: ACCENT.teal, value: mins, goal: goals.minutes_per_week,
+    ringCard({ key: "minutes", title: "Active minutes", color: ACCENT.sage, value: mins, goal: goals.minutes_per_week,
       big: String(mins), goalText: `${goals.minutes_per_week} min goal`,
       footer: left(mins, goals.minutes_per_week, (n) => `${n} min`) }),
-    ringCard({ key: "running", title: "Running", color: ACCENT.sage, value: dist, goal: goals.run_distance,
+    ringCard({ key: "running", title: "Running", color: "#9887ef", value: dist, goal: goals.run_distance,
       big: `${dist}`, goalText: `${goals.run_distance} ${unit} goal`,
       footer: left(dist, goals.run_distance, (n) => `${round(n, 1)} ${unit}`) }),
   );
@@ -152,6 +165,7 @@ $("edit-goals").addEventListener("click", () => {
   $("g-workouts").value = goals.workouts_per_week;
   $("g-minutes").value = goals.minutes_per_week;
   $("g-distance").value = goals.run_distance;
+  $("g-steps").value = goals.steps_per_day;
   $("g-unit").value = goals.run_unit;
   $("goals-msg").textContent = "";
   $("goals-dialog").showModal();
@@ -164,6 +178,7 @@ $("goals-form").addEventListener("submit", async (e) => {
     minutes_per_week: Number($("g-minutes").value),
     run_distance: Number($("g-distance").value),
     run_unit: $("g-unit").value,
+    steps_per_day: Number($("g-steps").value),
   };
   flash($("goals-msg"), "Saving…");
   const error = await saveGoals(next);
@@ -188,6 +203,7 @@ function renderSummary(rows) {
 
   for (const [key, t] of Object.entries(TYPES)) {
     const mine = rows.filter((r) => r.type === key);
+    if (t.importedOnly && !mine.length) continue;
     const min = mine.reduce((s, r) => s + (r.duration_min || 0), 0);
     let detail = mine.length ? minutesText(min) : "—";
     if (key === "running") {

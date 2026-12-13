@@ -8,6 +8,7 @@ const TYPES = {
   pilates:       { label: "Pilates",        icon: "🧘", color: "#1fae9b" },
   weightlifting: { label: "Weight lifting", icon: "🏋️", color: "#9887ef" },
   crossfit:      { label: "CrossFit",       icon: "🔥", color: "#d28e05" },
+  other:         { label: "Other",          icon: "✨", color: "#7d817e", importedOnly: true }, // walks, rides… from Garmin
 };
 // Interface accents (from the design): rings, highlights.
 const ACCENT = { orange: "#ff7844", teal: "#4fcfbb", sage: "#bbc891" };
@@ -67,12 +68,12 @@ function typeTag(key) {
 }
 
 // Other tabs set this when workouts change, so Progress reloads next time it's opened.
-const stale = { progress: true, weight: true };
+const stale = { progress: true, weight: true, recovery: true, connect: true };
 
 // ---------- Weekly goals (stored in Supabase, one row per person) ----------
-let goals = { workouts_per_week: 4, minutes_per_week: 150, run_distance: 10, run_unit: "mi" };
+let goals = { workouts_per_week: 4, minutes_per_week: 150, run_distance: 10, run_unit: "mi", steps_per_day: 10000 };
 async function loadGoals() {
-  const { data } = await db.from("user_goals").select("workouts_per_week, minutes_per_week, run_distance, run_unit").maybeSingle();
+  const { data } = await db.from("user_goals").select("workouts_per_week, minutes_per_week, run_distance, run_unit, steps_per_day").maybeSingle();
   if (data) goals = { ...data, run_distance: Number(data.run_distance) };
 }
 async function saveGoals(next) {
@@ -96,3 +97,15 @@ async function loadStreak() {
   pill.textContent = `⚡ ${n}-week streak`;
   return n;
 }
+
+// ---------- Device sync program (Supabase Edge Function) ----------
+async function callSync(body) {
+  const { data, error } = await db.functions.invoke("fitness-sync", { body });
+  if (error) {
+    let msg = error.message;
+    try { const j = await error.context.json(); if (j.error) msg = j.error; } catch (_) { /* keep generic */ }
+    throw new Error(msg);
+  }
+  return data;
+}
+function stepsText(n) { return Math.round(n).toLocaleString(); }

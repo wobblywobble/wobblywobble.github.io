@@ -37,6 +37,10 @@ async function loadProgress() {
     .order("workout_date");
   if (error) { msg.textContent = friendlyError(error); return; }
   msg.textContent = "";
+  const [{ data: stepRows }, { data: allSteps }] = await Promise.all([
+    db.from("daily_steps").select("day, steps").gte("day", toISO(rangeStart)).order("day"),
+    db.rpc("total_steps"),
+  ]);
 
   // Bucket by week (index 0 = oldest week in range).
   const weeks = Array.from({ length: progressWeeks }, (_, i) => addDays(rangeStart, 7 * i));
@@ -65,6 +69,10 @@ async function loadProgress() {
   }
   const streak = await loadStreak();
   const totalDist = distance.reduce((s, v) => s + v, 0);
+  const stepsPerWeek = weeks.map(() => 0);
+  for (const r of stepRows || []) { const i = idx(r.day); if (i >= 0 && i < progressWeeks) stepsPerWeek[i] += r.steps || 0; }
+  const rangeSteps = stepsPerWeek.reduce((a, v) => a + v, 0);
+  const allTimeSteps = Number(allSteps) || 0;
   const totalMin = Object.values(minutes).flat().reduce((s, v) => s + v, 0);
 
   const tiles = $("progress-tiles");
@@ -72,7 +80,9 @@ async function loadProgress() {
     tile("This week", String(thisWeekCount), thisWeekCount === 1 ? "workout" : "workouts"),
     tile("Weekly average", avgText, avgSub),
     tile("Week streak", String(streak), streak === 1 ? "week in a row" : "weeks in a row"),
-    tile("Running", `${round(totalDist, 1)} ${unit}`, `${minutesText(totalMin)} active in total`)
+    tile("Running", `${round(totalDist, 1)} ${unit}`, `${minutesText(totalMin)} active in total`),
+    tile("Steps", stepsText(rangeSteps), `in this period · ${stepsText(rangeSteps / Math.max(1, (stepRows || []).length))} a day`),
+    tile("All-time steps", stepsText(allTimeSteps), "since you connected Garmin")
   );
 
   // ---- Charts ----
@@ -93,6 +103,13 @@ async function loadProgress() {
     format: (v) => minutesText(v),
     emptyText: "No workout minutes logged in this period yet.",
     ariaLabel: "Active minutes per week by type",
+  });
+  columnChart($("chart-steps"), {
+    labels: weeks, integer: true, xLabel, title: weekTitle,
+    series: [{ name: "Steps", color: ACCENT.orange, values: stepsPerWeek }],
+    format: (v) => stepsText(v),
+    emptyText: "No steps yet. Connect Garmin under Connections to import them.",
+    ariaLabel: "Steps per week",
   });
   $("distance-title").textContent = `Running distance per week (${unit})`;
   columnChart($("chart-distance"), {

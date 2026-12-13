@@ -28,22 +28,51 @@
   exactly one account, the owner's. Site URL and redirect allow-list are set to
   https://wobblywobble.github.io.
 - Keep `supabase/*.sql` in step with anything applied to the database.
+- Edge Function `fitness-sync` (`supabase/functions/fitness-sync/index.ts`, `verify_jwt = false`
+  in `supabase/config.toml`; it checks callers itself). Deploy with:
+  `npx -y supabase@latest functions deploy fitness-sync --remote=mxoyethwsgciwufbvdrb --use-api --yes`
+  with SUPABASE_ACCESS_TOKEN set to a dummy value of the form `sbp_` + 40 zeros (the proxy injects
+  the real one; the owner has asked Claude to make Supabase
+  changes itself).
+  - Website calls it with the signed-in user's JWT (`db.functions.invoke`): actions `status`,
+    `save_garmin`, `save_oura_app`, `oura_callback`, `sync`, `disconnect`.
+  - pg_cron job `fitness-sync-hourly` (minute 17) calls it via pg_net with header
+    `x-cron-secret` = Vault secret `fitness_cron_secret` = function secret `CRON_SECRET`.
+  - Garmin: Personal API (https://developer.garmin.com/gc-developer-program/personal/). Key →
+    POST `personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token`
+    with `Authorization: ApiKey <key>` → 24h access token (Bearer). Uses
+    `/usersummary-service/stats/steps/daily/{start}/{end}` (max 28 days) and
+    `/activitylist-service/activities/search/activities?startDate&endDate&limit&start`.
+    Garmin types map: *run* → running, pilates, strength → weightlifting, hiit/crossfit → crossfit,
+    else other.
+  - Oura: OAuth2 (personal tokens were retired Dec 2025). Owner registers an app at
+    cloud.ouraring.com/oauth/applications with redirect https://wobblywobble.github.io/fitness/,
+    scopes daily + personal. Refresh tokens are stored and rotated. Endpoints
+    `/v2/usercollection/daily_sleep`, `daily_readiness`, `sleep` (long_sleep periods).
+  - Keys/tokens live in `public.integrations` (RLS on, no policies, no grants: service role only).
 
 ## Fitness tracker (`/fitness/`)
 - Plain HTML/CSS/JS, no build step. Loads `../config.js` and supabase-js v2 from jsDelivr.
   Scripts, in load order: `common.js` (db client, TYPES + colors, date/unit helpers),
   `charts.js` (hand-built SVG stacked-column and line charts with tap tooltips and a
-  "Show as table" view), `log.js`, `progress.js`, `weight.js`, `main.js` (sign-in + tabs).
-- Three tabs: **Log** (add workouts, Monday–Sunday week view), **Progress** (headline
-  numbers + workouts / minutes / running distance per week over 12 weeks, 6 months or 1 year),
-  **Weight** (log body weight, line chart over time, entries list).
+  "Show as table" view), `log.js`, `progress.js`, `weight.js`, `recovery.js`, `connect.js`,
+  `main.js` (sign-in + tabs).
+- Tabs: **Week** (`log`: goal rings for steps / workouts / minutes / running, log a workout,
+  Monday–Sunday week view), **Progress** (headline numbers incl. step totals + all-time step
+  tally; workouts / minutes / steps / running distance per week), **Recovery** (Oura sleep per
+  night + readiness), **Weight**, and **Connections** (`connect`: link Garmin and Oura).
 - Tables (see `supabase/*.sql`), all with row-level security (owner only; signed-out
   visitors have no access):
-  - `workouts`: workout_date, type (running | pilates | weightlifting | crossfit),
-    duration_min, distance + distance_unit (running only), notes.
+  - `workouts`: workout_date, type (running | pilates | weightlifting | crossfit | other),
+    duration_min, distance + distance_unit (running only), notes, source (manual | garmin),
+    external_id (Garmin activityId; unique per user + source).
+  - `daily_steps` (Garmin) and `daily_recovery` (Oura: sleep_seconds, sleep_score,
+    readiness_score…): written only by the sync function, read-only for the owner.
+    `total_steps()` returns the all-time step tally.
   - `body_weights`: measured_on, weight, unit (lb | kg); one entry per day
     (unique user_id + measured_on, saved with upsert).
-  - `user_goals`: one row per person: workouts_per_week, minutes_per_week, run_distance + run_unit.
+  - `user_goals`: one row per person: workouts_per_week, minutes_per_week, run_distance + run_unit,
+    steps_per_day.
 - Units are stored as entered and converted for display; the preferred distance and weight
   units are remembered in the browser (localStorage).
 - Look: dark theme modeled on the "Pulse" fitness template (Codia): bg #101211, cards #1a1d1c,
@@ -55,4 +84,4 @@
 - Can be added to the phone's home screen (manifest + icons in `fitness/`).
 - Test at phone size by stubbing the supabase-js CDN script in Playwright (the cloud session
   can't reach the Supabase project URL directly).
-- Ideas not built yet: edit a workout, weekly goals, lift history and personal records.
+- Ideas not built yet: edit a workout, lift history and personal records.
