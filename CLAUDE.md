@@ -30,12 +30,23 @@
 - Keep `supabase/*.sql` in step with anything applied to the database.
 
 ## Fitness tracker (`/fitness/`)
-- Plain HTML/CSS/JS: `fitness/index.html`, `fitness.css`, `fitness.js`; loads `../config.js`
-  and supabase-js v2 from jsDelivr.
-- Table `public.workouts` (see `supabase/workouts.sql`): workout_date, type
-  (running | pilates | weightlifting | crossfit), duration_min, distance + distance_unit
-  (running only), notes. Row-level security: users only see and change their own rows;
-  signed-out visitors have no access.
-- Weekly view is Monday to Sunday, using local dates (`YYYY-MM-DD` strings).
+- Plain HTML/CSS/JS, no build step. Loads `../config.js` and supabase-js v2 from jsDelivr.
+  Scripts, in load order: `common.js` (db client, TYPES + colors, date/unit helpers),
+  `charts.js` (hand-built SVG stacked-column and line charts with tap tooltips and a
+  "Show as table" view), `log.js`, `progress.js`, `weight.js`, `main.js` (sign-in + tabs).
+- Three tabs: **Log** (add workouts, Monday–Sunday week view), **Progress** (headline
+  numbers + workouts / minutes / running distance per week over 12 weeks, 6 months or 1 year),
+  **Weight** (log body weight, line chart over time, entries list).
+- Tables (see `supabase/*.sql`), both with row-level security (owner only; signed-out
+  visitors have no access):
+  - `workouts`: workout_date, type (running | pilates | weightlifting | crossfit),
+    duration_min, distance + distance_unit (running only), notes.
+  - `body_weights`: measured_on, weight, unit (lb | kg); one entry per day
+    (unique user_id + measured_on, saved with upsert).
+- Units are stored as entered and converted for display; the preferred distance and weight
+  units are remembered in the browser (localStorage).
+- Chart colors are a colorblind-checked set (`TYPES` in common.js); text never uses series colors.
 - Can be added to the phone's home screen (manifest + icons in `fitness/`).
+- Test at phone size by stubbing the supabase-js CDN script in Playwright (the cloud session
+  can't reach the Supabase project URL directly).
 - Ideas not built yet: edit a workout, weekly goals, lift history and personal records.

@@ -1,50 +1,7 @@
-// ---------- Setup ----------
-const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-const $ = (id) => document.getElementById(id);
-
-const TYPES = {
-  running:       { label: "Running",       icon: "🏃", color: "var(--running)" },
-  pilates:       { label: "Pilates",       icon: "🧘", color: "var(--pilates)" },
-  weightlifting: { label: "Weight lifting", icon: "🏋️", color: "var(--weightlifting)" },
-  crossfit:      { label: "CrossFit",      icon: "🔥", color: "var(--crossfit)" },
-};
-
+// "Log" tab: add workouts and see one week at a time.
 let selectedType = "running";
 let weekStart = mondayOf(new Date());
 
-// ---------- Date helpers (local time, Monday-start weeks) ----------
-function pad(n) { return String(n).padStart(2, "0"); }
-function toISO(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
-function parseISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
-function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
-function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); }
-function fmt(d, opts) { return d.toLocaleDateString(undefined, opts); }
-
-// ---------- Auth ----------
-async function showAuthMessage(text, isError) {
-  $("auth-msg").textContent = text;
-  $("auth-msg").classList.toggle("error", !!isError);
-}
-
-$("auth-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  showAuthMessage("Signing in…");
-  const { error } = await db.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
-  if (error) showAuthMessage(error.message, true);
-});
-
-$("signout").addEventListener("click", () => db.auth.signOut());
-
-db.auth.onAuthStateChange((_event, session) => {
-  $("loading").hidden = true;
-  const signedIn = !!session;
-  $("auth").hidden = signedIn;
-  $("app").hidden = !signedIn;
-  $("signout").hidden = !signedIn;
-  if (signedIn) loadWeek();
-});
-
-// ---------- Log form ----------
 function renderTypePicker() {
   const box = $("type-picker");
   box.replaceChildren();
@@ -62,8 +19,8 @@ function renderTypePicker() {
   document.querySelectorAll(".run-only").forEach((el) => (el.hidden = selectedType !== "running"));
 }
 
-$("w-unit").value = localStorage.getItem("distanceUnit") || "mi";
-$("w-unit").addEventListener("change", () => localStorage.setItem("distanceUnit", $("w-unit").value));
+$("w-unit").value = prefs.distanceUnit;
+$("w-unit").addEventListener("change", () => (prefs.distanceUnit = $("w-unit").value));
 $("w-date").value = toISO(new Date());
 
 $("workout-form").addEventListener("submit", async (e) => {
@@ -81,26 +38,17 @@ $("workout-form").addEventListener("submit", async (e) => {
     notes: $("w-notes").value.trim() || null,
   };
   btn.disabled = true;
-  msg.classList.remove("error");
-  msg.textContent = "Saving…";
+  flash(msg, "Saving…");
   const { error } = await db.from("workouts").insert(row);
   btn.disabled = false;
-  if (error) { msg.classList.add("error"); msg.textContent = friendlyError(error); return; }
-  msg.textContent = "Saved ✅";
-  setTimeout(() => (msg.textContent = ""), 2500);
+  if (error) return flash(msg, friendlyError(error), true);
+  flash(msg, "Saved ✅");
+  stale.progress = true;
   $("w-duration").value = ""; $("w-distance").value = ""; $("w-notes").value = "";
   weekStart = mondayOf(parseISO(row.workout_date)); // jump to the week you just logged
   loadWeek();
 });
 
-function friendlyError(error) {
-  if (/relation .*workouts.* does not exist|Could not find the table/i.test(error.message)) {
-    return "The workouts table isn't set up in Supabase yet.";
-  }
-  return error.message;
-}
-
-// ---------- Week view ----------
 $("prev-week").addEventListener("click", () => { weekStart = addDays(weekStart, -7); loadWeek(); });
 $("next-week").addEventListener("click", () => { weekStart = addDays(weekStart, 7); loadWeek(); });
 $("this-week").addEventListener("click", () => { weekStart = mondayOf(new Date()); loadWeek(); });
@@ -140,8 +88,6 @@ function stat(color, big, small) {
   return el;
 }
 
-function minutesText(m) { return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; }
-
 function renderSummary(rows) {
   const box = $("summary");
   box.replaceChildren();
@@ -154,10 +100,12 @@ function renderSummary(rows) {
     const min = mine.reduce((s, r) => s + (r.duration_min || 0), 0);
     let detail = mine.length ? minutesText(min) : "—";
     if (key === "running") {
-      const byUnit = {};
-      mine.forEach((r) => { if (r.distance != null) byUnit[r.distance_unit] = (byUnit[r.distance_unit] || 0) + Number(r.distance); });
-      const dist = Object.entries(byUnit).map(([u, v]) => `${+v.toFixed(2)} ${u}`).join(" + ");
-      if (dist) detail = `${dist} · ${detail}`;
+      const unit = prefs.distanceUnit;
+      const withDist = mine.filter((r) => r.distance != null);
+      if (withDist.length) {
+        const total = withDist.reduce((s, r) => s + distanceIn(Number(r.distance), r.distance_unit, unit), 0);
+        detail = `${round(total, 2)} ${unit} · ${detail}`;
+      }
     }
     box.appendChild(stat(t.color, `${t.icon} ${mine.length}`, `${t.label} · ${detail}`));
   }
@@ -192,17 +140,14 @@ function workoutRow(r) {
   const row = document.createElement("div");
   row.className = "workout";
 
-  const badge = document.createElement("span");
-  badge.className = "badge";
-  badge.style.setProperty("--c", t.color);
-  badge.textContent = `${t.icon} ${t.label}`;
-
   const info = document.createElement("div");
   info.className = "info";
   const parts = [];
   if (r.duration_min) parts.push(minutesText(r.duration_min));
-  if (r.distance != null) parts.push(`${+Number(r.distance).toFixed(2)} ${r.distance_unit}`);
-  info.textContent = parts.join(" · ") || " ";
+  if (r.distance != null) parts.push(`${round(Number(r.distance), 2)} ${r.distance_unit}`);
+  const line = document.createElement("div");
+  line.append(typeTag(r.type), parts.length ? `  ${parts.join(" · ")}` : "");
+  info.appendChild(line);
   if (r.notes) {
     const n = document.createElement("div"); n.className = "notes"; n.textContent = r.notes;
     info.appendChild(n);
@@ -216,10 +161,12 @@ function workoutRow(r) {
   del.addEventListener("click", async () => {
     if (!confirm(`Delete this ${t.label.toLowerCase()} workout?`)) return;
     const { error } = await db.from("workouts").delete().eq("id", r.id);
-    if (error) alert(error.message); else loadWeek();
+    if (error) return alert(error.message);
+    stale.progress = true;
+    loadWeek();
   });
 
-  row.append(badge, info, del);
+  row.append(info, del);
   return row;
 }
 
