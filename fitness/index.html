@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fitness Tracker</title>
+  <link rel="stylesheet" href="fitness.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fitness">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Fitness Tracker</h1>
+    <button id="signout" class="link-btn" hidden>Sign out</button>
+  </header>
+
+  <!-- Sign in -->
+  <section id="auth" class="card narrow" hidden>
+    <h2>Sign in</h2>
+    <form id="auth-form">
+      <label>Email <input type="email" id="email" required autocomplete="email"></label>
+      <label>Password <input type="password" id="password" required minlength="6" autocomplete="current-password"></label>
+      <div class="row">
+        <button type="submit" class="primary">Sign in</button>
+        <button type="button" id="signup">Create account</button>
+      </div>
+      <p id="auth-msg" class="msg"></p>
+    </form>
+  </section>
+
+  <!-- Tracker -->
+  <main id="app" hidden>
+    <section class="card">
+      <h2>Log a workout</h2>
+      <form id="workout-form">
+        <div class="types" id="type-picker" role="radiogroup" aria-label="Workout type"></div>
+        <div class="grid">
+          <label>Date <input type="date" id="w-date" required></label>
+          <label>Duration (min) <input type="number" id="w-duration" min="1" step="1" inputmode="numeric" placeholder="45"></label>
+          <label class="run-only">Distance
+            <span class="inline">
+              <input type="number" id="w-distance" min="0" step="0.01" inputmode="decimal" placeholder="3.1">
+              <select id="w-unit"><option value="mi">mi</option><option value="km">km</option></select>
+            </span>
+          </label>
+        </div>
+        <label>Notes <textarea id="w-notes" rows="2" placeholder="e.g. Squat 5x5 @ 135 lb, Fran in 6:42, easy pace…"></textarea></label>
+        <button type="submit" class="primary">Save workout</button>
+        <p id="form-msg" class="msg"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="week-nav">
+        <button id="prev-week" aria-label="Previous week">‹</button>
+        <div>
+          <h2 id="week-label"></h2>
+          <button id="this-week" class="link-btn">Go to this week</button>
+        </div>
+        <button id="next-week" aria-label="Next week">›</button>
+      </div>
+      <div id="summary" class="summary"></div>
+      <div id="days"></div>
+    </section>
+  </main>
+
+  <p id="loading" class="msg center">Loading…</p>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../config.js"></script>
+  <script src="fitness.js"></script>
+</body>
+</html>
