@@ -27,3 +27,8 @@ create policy "Read own workouts"   on public.workouts for select to authenticat
 create policy "Add own workouts"    on public.workouts for insert to authenticated with check (auth.uid() = user_id);
 create policy "Update own workouts" on public.workouts for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Delete own workouts" on public.workouts for delete to authenticated using (auth.uid() = user_id);
+
+-- Signed-out visitors get no access at all;
+signed-in users only the basics (rules above still apply).
+revoke all on public.workouts from anon;
+revoke truncate, references, trigger on public.workouts from authenticated;
