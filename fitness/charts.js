@@ -1,7 +1,7 @@
 // Small hand-built SVG charts: stacked columns and a line, each with
 // tap/hover tooltips and a "Show as table" view.
 const SVG_NS = "http://www.w3.org/2000/svg";
-const INK = { text: "#191919", muted: "#666666", grid: "#ececec", surface: "#ffffff", hover: "#f3f4f6" };
+const INK = { text: "#f2f2ee", muted: "#969995", grid: "#2a2d2c", surface: "#1a1d1c", hover: "#232726" };
 const charts = new Set(); // re-drawn when the screen size changes
 
 function svgEl(tag, attrs = {}) {

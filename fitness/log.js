@@ -44,6 +44,7 @@ $("workout-form").addEventListener("submit", async (e) => {
   if (error) return flash(msg, friendlyError(error), true);
   flash(msg, "Saved ✅");
   stale.progress = true;
+  loadStreak();
   $("w-duration").value = ""; $("w-distance").value = ""; $("w-notes").value = "";
   weekStart = mondayOf(parseISO(row.workout_date)); // jump to the week you just logged
   loadWeek();
@@ -74,9 +75,102 @@ async function loadWeek() {
     $("days").textContent = friendlyError(error);
     return;
   }
+  renderRings(data);
   renderSummary(data);
   renderDays(data);
 }
+
+// ---------- Goal rings ----------
+const RING_ICONS = {
+  workouts: '<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 11.5l2 2M19.5 10.5l2 2M11.5 2.5l2 2M10.5 19.5l2 2"/>',
+  minutes:  '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/>',
+  running:  '<path d="M13 4.5a1.5 1.5 0 1 0 0-.01M7 21l3-6 3 2v4M10 15l1-5 3 2 3 1M8 11l3-1"/>',
+};
+
+function ringCard({ key, title, color, value, goal, big, goalText, footer }) {
+  const card = document.createElement("section");
+  card.className = "card ring-card";
+  const head = document.createElement("div");
+  head.className = "ring-head";
+  const h = document.createElement("h3"); h.textContent = title;
+  const ic = svgEl("svg", { viewBox: "0 0 24 24", class: "ring-icon", "aria-hidden": "true" });
+  ic.style.stroke = color;
+  ic.innerHTML = RING_ICONS[key];
+  head.append(h, ic);
+
+  const size = 150, r = 62, sw = 11, c = 2 * Math.PI * r;
+  const pct = goal > 0 ? Math.min(1, value / goal) : 0;
+  const wrap = document.createElement("div");
+  wrap.className = "ring-wrap";
+  const svg = svgEl("svg", { viewBox: `0 0 ${size} ${size}`, width: size, height: size, role: "img",
+    "aria-label": `${title}: ${big} of ${goalText}` });
+  svg.appendChild(svgEl("circle", { cx: size / 2, cy: size / 2, r, fill: "none", stroke: "#2a2d2c", "stroke-width": sw }));
+  if (pct > 0) {
+    svg.appendChild(svgEl("circle", { cx: size / 2, cy: size / 2, r, fill: "none", stroke: color, "stroke-width": sw,
+      "stroke-linecap": "round", "stroke-dasharray": `${c * pct} ${c}`, transform: `rotate(-90 ${size / 2} ${size / 2})` }));
+  }
+  const center = document.createElement("div");
+  center.className = "ring-center";
+  const b = document.createElement("div"); b.className = "ring-big"; b.textContent = big;
+  const g = document.createElement("div"); g.className = "ring-goal"; g.textContent = goalText;
+  center.append(b, g);
+  wrap.append(svg, center);
+
+  const foot = document.createElement("div");
+  foot.className = "ring-foot";
+  const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = color;
+  foot.append(dot, footer);
+  card.append(head, wrap, foot);
+  return card;
+}
+
+function renderRings(rows) {
+  const isThisWeek = toISO(weekStart) === toISO(mondayOf(new Date()));
+  $("rings-title").textContent = isThisWeek ? "This week" : `Week of ${shortDate(weekStart)}`;
+  const count = rows.length;
+  const mins = rows.reduce((s, r) => s + (r.duration_min || 0), 0);
+  const unit = goals.run_unit;
+  const dist = round(rows.filter((r) => r.type === "running" && r.distance != null)
+    .reduce((s, r) => s + distanceIn(Number(r.distance), r.distance_unit, unit), 0), 1);
+  const left = (v, g, fmtFn) => v >= g ? "Goal reached — nice work" : `${fmtFn(g - v)} to your goal`;
+
+  $("rings").replaceChildren(
+    ringCard({ key: "workouts", title: "Workouts", color: ACCENT.orange, value: count, goal: goals.workouts_per_week,
+      big: String(count), goalText: `${goals.workouts_per_week} workout goal`,
+      footer: left(count, goals.workouts_per_week, (n) => `${n} more workout${n === 1 ? "" : "s"}`) }),
+    ringCard({ key: "minutes", title: "Active minutes", color: ACCENT.teal, value: mins, goal: goals.minutes_per_week,
+      big: String(mins), goalText: `${goals.minutes_per_week} min goal`,
+      footer: left(mins, goals.minutes_per_week, (n) => `${n} min`) }),
+    ringCard({ key: "running", title: "Running", color: ACCENT.sage, value: dist, goal: goals.run_distance,
+      big: `${dist}`, goalText: `${goals.run_distance} ${unit} goal`,
+      footer: left(dist, goals.run_distance, (n) => `${round(n, 1)} ${unit}`) }),
+  );
+}
+
+// ---------- Goals editor ----------
+$("edit-goals").addEventListener("click", () => {
+  $("g-workouts").value = goals.workouts_per_week;
+  $("g-minutes").value = goals.minutes_per_week;
+  $("g-distance").value = goals.run_distance;
+  $("g-unit").value = goals.run_unit;
+  $("goals-msg").textContent = "";
+  $("goals-dialog").showModal();
+});
+$("goals-cancel").addEventListener("click", () => $("goals-dialog").close());
+$("goals-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const next = {
+    workouts_per_week: Number($("g-workouts").value),
+    minutes_per_week: Number($("g-minutes").value),
+    run_distance: Number($("g-distance").value),
+    run_unit: $("g-unit").value,
+  };
+  flash($("goals-msg"), "Saving…");
+  const error = await saveGoals(next);
+  if (error) return flash($("goals-msg"), friendlyError(error), true);
+  $("goals-dialog").close();
+  loadWeek();
+});
 
 function stat(color, big, small) {
   const el = document.createElement("div");
@@ -91,9 +185,6 @@ function stat(color, big, small) {
 function renderSummary(rows) {
   const box = $("summary");
   box.replaceChildren();
-  const totalMin = rows.reduce((s, r) => s + (r.duration_min || 0), 0);
-  const activeDays = new Set(rows.map((r) => r.workout_date)).size;
-  box.appendChild(stat(null, String(rows.length), `workouts · ${activeDays}/7 active days · ${minutesText(totalMin)}`));
 
   for (const [key, t] of Object.entries(TYPES)) {
     const mine = rows.filter((r) => r.type === key);
@@ -163,6 +254,7 @@ function workoutRow(r) {
     const { error } = await db.from("workouts").delete().eq("id", r.id);
     if (error) return alert(error.message);
     stale.progress = true;
+    loadStreak();
     loadWeek();
   });
 

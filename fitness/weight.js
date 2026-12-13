@@ -2,7 +2,7 @@
 let weightDays = Number(localStorage.getItem("weightDays") ?? 90);
 let weightRows = [];
 let showAllWeights = false;
-const WEIGHT_COLOR = "#257de0";
+const WEIGHT_COLOR = ACCENT.sage;
 
 $("bw-date").value = toISO(new Date());
 $("bw-unit").value = prefs.weightUnit;

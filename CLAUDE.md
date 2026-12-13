@@ -37,15 +37,21 @@
 - Three tabs: **Log** (add workouts, Monday–Sunday week view), **Progress** (headline
   numbers + workouts / minutes / running distance per week over 12 weeks, 6 months or 1 year),
   **Weight** (log body weight, line chart over time, entries list).
-- Tables (see `supabase/*.sql`), both with row-level security (owner only; signed-out
+- Tables (see `supabase/*.sql`), all with row-level security (owner only; signed-out
   visitors have no access):
   - `workouts`: workout_date, type (running | pilates | weightlifting | crossfit),
     duration_min, distance + distance_unit (running only), notes.
   - `body_weights`: measured_on, weight, unit (lb | kg); one entry per day
     (unique user_id + measured_on, saved with upsert).
+  - `user_goals`: one row per person: workouts_per_week, minutes_per_week, run_distance + run_unit.
 - Units are stored as entered and converted for display; the preferred distance and weight
   units are remembered in the browser (localStorage).
-- Chart colors are a colorblind-checked set (`TYPES` in common.js); text never uses series colors.
+- Look: dark theme modeled on the "Pulse" fitness template (Codia): bg #101211, cards #1a1d1c,
+  accents orange #ff7844 / teal #4fcfbb / sage #bbc891, fonts Barlow Condensed (numbers) + DM Sans.
+  Sidebar on desktop (>=900px), bottom tab bar on phones. Weekly goal rings on the first tab
+  (goals in table `user_goals`).
+- Chart colors for workout types are a colorblind-checked set for the dark surface
+  (`TYPES` in common.js); text never uses series colors.
 - Can be added to the phone's home screen (manifest + icons in `fitness/`).
 - Test at phone size by stubbing the supabase-js CDN script in Playwright (the cloud session
   can't reach the Supabase project URL directly).

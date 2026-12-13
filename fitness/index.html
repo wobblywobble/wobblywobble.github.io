@@ -2,135 +2,198 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Fitness Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="fitness.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#101211">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Fitness">
 </head>
 <body>
-  <header class="topbar">
-    <h1>Fitness Tracker</h1>
-    <button id="signout" class="link-btn" hidden>Sign out</button>
-  </header>
+  <!-- ===== Sign in ===== -->
+  <div id="auth" class="auth-screen" hidden>
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>FITNESS<span class="logo-dot">.</span></div>
+    <section class="card auth-card">
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to see your training.</p>
+      <form id="auth-form">
+        <label>Email <input type="email" id="email" required autocomplete="email"></label>
+        <label>Password <input type="password" id="password" required autocomplete="current-password"></label>
+        <button type="submit" class="primary wide">Sign in</button>
+        <p id="auth-msg" class="msg"></p>
+      </form>
+    </section>
+  </div>
 
-  <!-- Sign in -->
-  <section id="auth" class="card narrow" hidden>
-    <h2>Sign in</h2>
-    <form id="auth-form">
-      <label>Email <input type="email" id="email" required autocomplete="email"></label>
-      <label>Password <input type="password" id="password" required autocomplete="current-password"></label>
-      <button type="submit" class="primary">Sign in</button>
-      <p id="auth-msg" class="msg"></p>
-    </form>
-  </section>
+  <!-- ===== App ===== -->
+  <div id="app" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="logo"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>FITNESS<span class="logo-dot">.</span></div>
+      <div class="eyebrow side-label">Your training</div>
+      <nav class="side-nav" role="tablist" aria-label="Sections">
+        <button role="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>This week</button>
+        <button role="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
+        <button role="tab" data-tab="weight"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8.5 9a5 5 0 0 1 7 0l-2.2 2.6"/></svg>Weight</button>
+      </nav>
+      <div class="side-foot">
+        <button id="signout" class="ghost">Sign out</button>
+      </div>
+    </aside>
 
-  <main id="app" hidden>
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="log" aria-selected="true">Log</button>
-      <button role="tab" data-tab="progress" aria-selected="false">Progress</button>
-      <button role="tab" data-tab="weight" aria-selected="false">Weight</button>
-    </nav>
-
-    <!-- ===== Log tab ===== -->
-    <div id="tab-log" role="tabpanel">
-      <section class="card">
-        <h2>Log a workout</h2>
-        <form id="workout-form">
-          <div class="types" id="type-picker" role="radiogroup" aria-label="Workout type"></div>
-          <div class="grid">
-            <label>Date <input type="date" id="w-date" required></label>
-            <label>Duration (min) <input type="number" id="w-duration" min="1" step="1" inputmode="numeric" placeholder="45"></label>
-            <label class="run-only">Distance
-              <span class="inline">
-                <input type="number" id="w-distance" min="0" step="0.01" inputmode="decimal" placeholder="3.1">
-                <select id="w-unit"><option value="mi">mi</option><option value="km">km</option></select>
-              </span>
-            </label>
-          </div>
-          <label>Notes <textarea id="w-notes" rows="2" placeholder="e.g. Squat 5x5 @ 135 lb, Fran in 6:42, easy pace…"></textarea></label>
-          <button type="submit" class="primary">Save workout</button>
-          <p id="form-msg" class="msg"></p>
-        </form>
-      </section>
-
-      <section class="card">
-        <div class="week-nav">
-          <button id="prev-week" aria-label="Previous week">‹</button>
-          <div>
-            <h2 id="week-label"></h2>
-            <button id="this-week" class="link-btn">Go to this week</button>
-          </div>
-          <button id="next-week" aria-label="Next week">›</button>
+    <div class="content">
+      <header class="page-head">
+        <div>
+          <div class="eyebrow" id="today-label"></div>
+          <h1 id="page-title">Your weekly momentum.</h1>
+          <p class="sub" id="page-sub"></p>
         </div>
-        <div id="summary" class="summary"></div>
-        <div id="days"></div>
-      </section>
+        <span id="streak-pill" class="pill" hidden></span>
+      </header>
+
+      <!-- ===== Log tab ===== -->
+      <div id="tab-log" role="tabpanel">
+        <div class="section-head">
+          <h2 id="rings-title">This week</h2>
+          <button id="edit-goals" class="ghost small">Edit goals</button>
+        </div>
+        <div class="rings" id="rings"></div>
+
+        <div class="two-col">
+          <section class="card">
+            <h2>Log a workout</h2>
+            <form id="workout-form">
+              <div class="types" id="type-picker" role="radiogroup" aria-label="Workout type"></div>
+              <div class="grid">
+                <label>Date <input type="date" id="w-date" required></label>
+                <label>Duration (min) <input type="number" id="w-duration" min="1" step="1" inputmode="numeric" placeholder="45"></label>
+                <label class="run-only">Distance
+                  <span class="inline">
+                    <input type="number" id="w-distance" min="0" step="0.01" inputmode="decimal" placeholder="3.1">
+                    <select id="w-unit"><option value="mi">mi</option><option value="km">km</option></select>
+                  </span>
+                </label>
+              </div>
+              <label>Notes <textarea id="w-notes" rows="2" placeholder="e.g. Squat 5x5 @ 135 lb, Fran in 6:42, easy pace…"></textarea></label>
+              <button type="submit" class="primary">Save workout</button>
+              <p id="form-msg" class="msg"></p>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="week-nav">
+              <button id="prev-week" class="icon-btn" aria-label="Previous week">‹</button>
+              <div>
+                <h2 id="week-label"></h2>
+                <button id="this-week" class="link-btn">Go to this week</button>
+              </div>
+              <button id="next-week" class="icon-btn" aria-label="Next week">›</button>
+            </div>
+            <div id="summary" class="summary"></div>
+            <div id="days"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===== Progress tab ===== -->
+      <div id="tab-progress" role="tabpanel" hidden>
+        <div class="range" id="progress-range" role="group" aria-label="Time range">
+          <button data-weeks="12" aria-pressed="true">12 weeks</button>
+          <button data-weeks="26" aria-pressed="false">6 months</button>
+          <button data-weeks="52" aria-pressed="false">1 year</button>
+        </div>
+        <section class="card">
+          <div id="progress-tiles" class="tiles"></div>
+        </section>
+        <div class="two-col even">
+          <section class="card">
+            <h2>Workouts per week</h2>
+            <div id="chart-workouts" class="chart"></div>
+          </section>
+          <section class="card">
+            <h2>Active minutes per week</h2>
+            <div id="chart-minutes" class="chart"></div>
+          </section>
+        </div>
+        <section class="card">
+          <h2 id="distance-title">Running distance per week</h2>
+          <div id="chart-distance" class="chart"></div>
+        </section>
+        <p id="progress-msg" class="msg center"></p>
+      </div>
+
+      <!-- ===== Weight tab ===== -->
+      <div id="tab-weight" role="tabpanel" hidden>
+        <div class="two-col">
+          <section class="card">
+            <h2>Log your weight</h2>
+            <form id="weight-form">
+              <label>Date <input type="date" id="bw-date" required></label>
+              <label>Weight
+                <span class="inline">
+                  <input type="number" id="bw-value" min="1" max="1499" step="0.1" inputmode="decimal" placeholder="165" required>
+                  <select id="bw-unit"><option value="lb">lb</option><option value="kg">kg</option></select>
+                </span>
+              </label>
+              <button type="submit" class="primary">Save weight</button>
+              <p id="weight-msg" class="msg"></p>
+            </form>
+          </section>
+          <section class="card">
+            <div class="section-head in-card">
+              <h2>Trend</h2>
+              <div class="range compact" id="weight-range" role="group" aria-label="Time range">
+                <button data-days="30" aria-pressed="false">1M</button>
+                <button data-days="90" aria-pressed="true">3M</button>
+                <button data-days="365" aria-pressed="false">1Y</button>
+                <button data-days="0" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div id="weight-tiles" class="tiles"></div>
+            <div id="chart-weight" class="chart"></div>
+          </section>
+        </div>
+        <section class="card">
+          <h2>Entries</h2>
+          <div id="weight-list"></div>
+        </section>
+      </div>
+      <p class="center mobile-only"><button id="signout-mobile" class="link-btn">Sign out</button></p>
     </div>
 
-    <!-- ===== Progress tab ===== -->
-    <div id="tab-progress" role="tabpanel" hidden>
-      <div class="range" id="progress-range" role="group" aria-label="Time range">
-        <button data-weeks="12" aria-pressed="true">12 weeks</button>
-        <button data-weeks="26" aria-pressed="false">6 months</button>
-        <button data-weeks="52" aria-pressed="false">1 year</button>
-      </div>
-      <section class="card">
-        <div id="progress-tiles" class="tiles"></div>
-      </section>
-      <section class="card">
-        <h2>Workouts per week</h2>
-        <div id="chart-workouts" class="chart"></div>
-      </section>
-      <section class="card">
-        <h2>Active minutes per week</h2>
-        <div id="chart-minutes" class="chart"></div>
-      </section>
-      <section class="card">
-        <h2 id="distance-title">Running distance per week</h2>
-        <div id="chart-distance" class="chart"></div>
-      </section>
-      <p id="progress-msg" class="msg center"></p>
-    </div>
+    <!-- Phone: bottom tab bar -->
+    <nav class="bottom-nav" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Week</button>
+      <button role="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
+      <button role="tab" data-tab="weight"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8.5 9a5 5 0 0 1 7 0l-2.2 2.6"/></svg>Weight</button>
+    </nav>
+  </div>
 
-    <!-- ===== Weight tab ===== -->
-    <div id="tab-weight" role="tabpanel" hidden>
-      <section class="card">
-        <h2>Log your weight</h2>
-        <form id="weight-form">
-          <div class="grid">
-            <label>Date <input type="date" id="bw-date" required></label>
-            <label>Weight
-              <span class="inline">
-                <input type="number" id="bw-value" min="1" max="1499" step="0.1" inputmode="decimal" placeholder="165" required>
-                <select id="bw-unit"><option value="lb">lb</option><option value="kg">kg</option></select>
-              </span>
-            </label>
-          </div>
-          <button type="submit" class="primary">Save weight</button>
-          <p id="weight-msg" class="msg"></p>
-        </form>
-      </section>
-      <div class="range" id="weight-range" role="group" aria-label="Time range">
-        <button data-days="30" aria-pressed="false">1 month</button>
-        <button data-days="90" aria-pressed="true">3 months</button>
-        <button data-days="365" aria-pressed="false">1 year</button>
-        <button data-days="0" aria-pressed="false">All</button>
+  <!-- Goals editor -->
+  <dialog id="goals-dialog">
+    <form id="goals-form" method="dialog">
+      <h2>Weekly goals</h2>
+      <label>Workouts per week <input type="number" id="g-workouts" min="1" max="50" step="1" inputmode="numeric" required></label>
+      <label>Active minutes per week <input type="number" id="g-minutes" min="1" max="5000" step="5" inputmode="numeric" required></label>
+      <label>Running distance per week
+        <span class="inline">
+          <input type="number" id="g-distance" min="0.1" max="999" step="0.1" inputmode="decimal" required>
+          <select id="g-unit"><option value="mi">mi</option><option value="km">km</option></select>
+        </span>
+      </label>
+      <div class="row">
+        <button type="submit" class="primary" value="save">Save goals</button>
+        <button type="button" class="ghost" id="goals-cancel">Cancel</button>
       </div>
-      <section class="card">
-        <div id="weight-tiles" class="tiles"></div>
-        <div id="chart-weight" class="chart"></div>
-      </section>
-      <section class="card">
-        <h2>Entries</h2>
-        <div id="weight-list"></div>
-      </section>
-    </div>
-  </main>
+      <p id="goals-msg" class="msg"></p>
+    </form>
+  </dialog>
 
   <p id="loading" class="msg center">Loading…</p>
   <div id="tooltip" class="tooltip" hidden></div>

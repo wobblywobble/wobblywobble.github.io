@@ -2,13 +2,15 @@
 const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
 
-// Colors are a colorblind-checked set; the order matches how they stack in charts.
+// Colors are a colorblind-checked set for the dark theme; the order matches how they stack in charts.
 const TYPES = {
-  running:       { label: "Running",        icon: "🏃", color: "#257de0" },
-  pilates:       { label: "Pilates",        icon: "🧘", color: "#f47230" },
-  weightlifting: { label: "Weight lifting", icon: "🏋️", color: "#00b894" },
-  crossfit:      { label: "CrossFit",       icon: "🔥", color: "#f2a600" },
+  running:       { label: "Running",        icon: "🏃", color: "#f26a2e" },
+  pilates:       { label: "Pilates",        icon: "🧘", color: "#1fae9b" },
+  weightlifting: { label: "Weight lifting", icon: "🏋️", color: "#9887ef" },
+  crossfit:      { label: "CrossFit",       icon: "🔥", color: "#d28e05" },
 };
+// Interface accents (from the design): rings, highlights.
+const ACCENT = { orange: "#ff7844", teal: "#4fcfbb", sage: "#bbc891" };
 
 // ---------- Dates (local time, Monday-start weeks) ----------
 function pad(n) { return String(n).padStart(2, "0"); }
@@ -66,3 +68,31 @@ function typeTag(key) {
 
 // Other tabs set this when workouts change, so Progress reloads next time it's opened.
 const stale = { progress: true, weight: true };
+
+// ---------- Weekly goals (stored in Supabase, one row per person) ----------
+let goals = { workouts_per_week: 4, minutes_per_week: 150, run_distance: 10, run_unit: "mi" };
+async function loadGoals() {
+  const { data } = await db.from("user_goals").select("workouts_per_week, minutes_per_week, run_distance, run_unit").maybeSingle();
+  if (data) goals = { ...data, run_distance: Number(data.run_distance) };
+}
+async function saveGoals(next) {
+  const { error } = await db.from("user_goals").upsert({ ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  if (!error) goals = next;
+  return error;
+}
+
+// ---------- Week streak (weeks in a row with at least one workout) ----------
+async function loadStreak() {
+  const thisWeek = mondayOf(new Date());
+  const { data, error } = await db.from("workouts").select("workout_date")
+    .gte("workout_date", toISO(addDays(thisWeek, -7 * 104)));
+  if (error) return 0;
+  const active = new Set(data.map((r) => toISO(mondayOf(parseISO(r.workout_date)))));
+  let n = 0;
+  let w = active.has(toISO(thisWeek)) ? thisWeek : addDays(thisWeek, -7); // this week isn't over yet
+  while (active.has(toISO(w))) { n++; w = addDays(w, -7); }
+  const pill = $("streak-pill");
+  pill.hidden = n < 1;
+  pill.textContent = `⚡ ${n}-week streak`;
+  return n;
+}

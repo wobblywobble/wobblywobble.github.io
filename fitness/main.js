@@ -12,20 +12,30 @@ $("auth-form").addEventListener("submit", async (e) => {
 });
 
 $("signout").addEventListener("click", () => db.auth.signOut());
+$("signout-mobile").addEventListener("click", () => db.auth.signOut());
 
 let currentTab = localStorage.getItem("tab") || "log";
+
+const PAGES = {
+  log:      { title: "Your weekly momentum.", sub: "Keep showing up. Your future self will thank you." },
+  progress: { title: "Progress over time.",   sub: "Every week adds up. Here's how yours are stacking." },
+  weight:   { title: "Weight trend.",         sub: "One number a day; the line tells the story." },
+};
 
 function showTab(name) {
   currentTab = name;
   localStorage.setItem("tab", name);
-  document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  document.querySelectorAll("[role=tab][data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  $("page-title").textContent = PAGES[name].title;
+  $("page-sub").textContent = PAGES[name].sub;
+  window.scrollTo(0, 0);
   for (const t of ["log", "progress", "weight"]) $("tab-" + t).hidden = t !== name;
   if (name === "log") loadWeek();
   if (name === "progress") stale.progress ? loadProgress() : redrawVisibleCharts();
   if (name === "weight") stale.weight ? loadWeights() : redrawVisibleCharts();
 }
 
-document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+document.querySelectorAll("[role=tab][data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 function redrawVisibleCharts() { charts.forEach((el) => el.offsetParent && el._draw()); }
 
@@ -38,8 +48,10 @@ db.auth.onAuthStateChange((_event, session) => {
   $("signout").hidden = !signedIn;
   if (signedIn && !signedInBefore) {
     stale.progress = stale.weight = true;
-    // Let the page finish its first layout so charts can measure their width.
-    setTimeout(() => showTab(currentTab), 0);
+    $("today-label").textContent = fmt(new Date(), { weekday: "long", month: "long", day: "numeric" });
+    loadStreak();
+    // Goals first (the rings need them), then let layout settle so charts can measure their width.
+    loadGoals().finally(() => setTimeout(() => showTab(currentTab), 0));
   }
   signedInBefore = signedIn;
 });

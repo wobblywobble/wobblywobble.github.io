@@ -63,10 +63,7 @@ async function loadProgress() {
     avgText = String(round(inRange.length / nWeeks, 1));
     avgSub = `workouts over ${nWeeks} week${nWeeks === 1 ? "" : "s"}`;
   }
-  const activeWeeks = new Set(data.map((r) => toISO(mondayOf(parseISO(r.workout_date)))));
-  let streak = 0;
-  let w = activeWeeks.has(toISO(thisWeek)) ? thisWeek : addDays(thisWeek, -7); // this week isn't over yet
-  while (activeWeeks.has(toISO(w))) { streak++; w = addDays(w, -7); }
+  const streak = await loadStreak();
   const totalDist = distance.reduce((s, v) => s + v, 0);
   const totalMin = Object.values(minutes).flat().reduce((s, v) => s + v, 0);
 
