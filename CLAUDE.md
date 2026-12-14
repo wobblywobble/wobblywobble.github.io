@@ -93,3 +93,8 @@
 - Test at phone size by stubbing the supabase-js CDN script in Playwright (the cloud session
   can't reach the Supabase project URL directly).
 - Ideas not built yet: edit a workout, per-exercise history charts and personal records.
+
+## Goal weeks and raising goals (`fitness/goalweeks.js`)
+- `goal_history` table (supabase/goal_history.sql): every goals save inserts a row with `effective_from` = Monday of that week, so past weeks are judged against the goals in effect then.
+- A week is "complete" when workouts, minutes, running and (if any step data exists) steps × 7 all meet that week's goals. The current week counts toward the streak only once complete.
+- Every 4-week streak milestone (4, 8, 12…) shows the "raise your goals" dialog once, suggesting ~10% higher goals. `user_goals.goal_prompt_week` records the last milestone week already prompted so it isn't shown twice.

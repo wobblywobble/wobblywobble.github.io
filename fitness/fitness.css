@@ -246,3 +246,30 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .sessions .entry span:first-child { flex: none; width: 7.5rem; }
 .sessions .entry-val { font-weight: 500; text-align: left; flex: 1; }
 @media (max-width: 420px) { .bottom-nav button { font-size: .66rem; } }
+
+/* ---------- Goal weeks ---------- */
+.gw-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.1rem; }
+.gw-head h2 { margin: 0; }
+.gw-streak { text-align: right; flex: none; }
+.gw-streak span { display: block; font-family: var(--display); font-weight: 700; font-size: 2.8rem; line-height: 1; }
+.gw-streak small { display: block; font-size: .72rem; color: var(--muted); max-width: 9rem; }
+.gw-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .35rem; }
+.gw-col { display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; }
+.gw-cell { width: 100%; aspect-ratio: 1; max-width: 46px; padding: 0; border-radius: 9px; font-size: .7rem; font-weight: 600; display: grid; place-items: center; color: var(--faint); background: var(--card-2); border: 1px solid var(--line); }
+.gw-cell.done { background: var(--sage); border-color: var(--sage); color: #1a1d1c; font-size: .95rem; }
+.gw-cell.partial { color: var(--muted); }
+.gw-cell.current { border: 2px dashed var(--orange); color: var(--text); }
+.gw-date { font-size: .6rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: clip; max-width: 100%; }
+.gw-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; font-size: .75rem; color: var(--muted); }
+.gw-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.gw-key { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--card-2); border: 1px solid var(--line); }
+.gw-key.done { background: var(--sage); border-color: var(--sage); }
+.gw-key.current { border: 2px dashed var(--orange); }
+@media (max-width: 480px) { .gw-date { font-size: .52rem; } .gw-weeks { gap: .2rem; } .gw-cell { border-radius: 7px; } }
+
+/* ---------- Raise-goals prompt ---------- */
+#raise-dialog h2 { margin-bottom: .3rem; }
+.raise-list { margin: 1rem 0 1.25rem; }
+.raise-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.raise-val { font-weight: 600; white-space: nowrap; }
+.raise-val s { color: var(--faint); font-weight: 400; margin-right: .2rem; }

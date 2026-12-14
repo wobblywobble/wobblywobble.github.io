@@ -74,6 +74,18 @@
         </div>
         <div class="rings" id="rings"></div>
 
+        <section class="card goal-weeks">
+          <div class="gw-head">
+            <div>
+              <h2>Goal weeks</h2>
+              <p class="sub" id="gw-sub"></p>
+            </div>
+            <div class="gw-streak"><span id="gw-streak">0</span><small id="gw-streak-label"></small></div>
+          </div>
+          <div class="gw-weeks" id="gw-weeks"></div>
+          <div class="gw-legend"><span><i class="gw-key done"></i>Every goal hit</span><span><i class="gw-key partial"></i>Some goals</span><span><i class="gw-key current"></i>This week</span></div>
+        </section>
+
         <section class="card pullups" id="pullups-card">
           <div class="pu-main">
             <div class="tile-label">Total pull-ups</div>
@@ -315,6 +327,19 @@
     </form>
   </dialog>
 
+  <!-- Raise-your-goals prompt (every 4-week streak) -->
+  <dialog id="raise-dialog">
+    <h2 id="raise-title">4 weeks of hitting every goal 🎉</h2>
+    <p class="sub" id="raise-sub"></p>
+    <div id="raise-list" class="raise-list"></div>
+    <div class="row">
+      <button type="button" class="primary" id="raise-accept">Raise my goals</button>
+      <button type="button" class="ghost" id="raise-custom">Choose my own</button>
+      <button type="button" class="ghost" id="raise-later">Not now</button>
+    </div>
+    <p id="raise-msg" class="msg"></p>
+  </dialog>
+
   <p id="loading" class="msg center">Loading…</p>
   <div id="tooltip" class="tooltip" hidden></div>
 
@@ -324,6 +349,7 @@
   <script src="charts.js"></script>
   <script src="exercises.js"></script>
   <script src="log.js"></script>
+  <script src="goalweeks.js"></script>
   <script src="progress.js"></script>
   <script src="weight.js"></script>
   <script src="records.js"></script>

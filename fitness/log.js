@@ -97,6 +97,7 @@ async function loadWeek() {
   setsByWorkout = {};
   for (const x of sets || []) (setsByWorkout[x.workout_id] ??= []).push(x);
   loadPullups();
+  loadGoalWeeks();
   renderRings(data);
   renderSummary(data);
   renderDays(data);
