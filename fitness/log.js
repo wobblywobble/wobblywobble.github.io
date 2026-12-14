@@ -52,6 +52,7 @@ $("workout-form").addEventListener("submit", async (e) => {
     if (exErr) { btn.disabled = false; return flash(msg, "Workout saved, but the exercises didn't: " + friendlyError(exErr), true); }
   }
   btn.disabled = false;
+  if (exercises.length) stale.records = true;
   clearExercises();
   loadMyExercises();
   flash(msg, "Saved ✅");
@@ -291,7 +292,7 @@ function workoutRow(r) {
     if (!confirm(`Delete this ${t.label.toLowerCase()} workout${(setsByWorkout[r.id] || []).length ? " and its exercises" : ""}?`)) return;
     const { error } = await db.from("workouts").delete().eq("id", r.id);
     if (error) return alert(error.message);
-    stale.progress = true;
+    stale.progress = stale.records = true;
     loadStreak();
     loadWeek();
   });

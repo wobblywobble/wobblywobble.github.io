@@ -56,12 +56,15 @@
   Scripts, in load order: `common.js` (db client, TYPES + colors, date/unit helpers),
   `charts.js` (hand-built SVG stacked-column and line charts with tap tooltips and a
   "Show as table" view), `exercises.js` (preset exercise list, exercise rows with "last time"
-  hint, pull-up tally), `log.js`, `progress.js`, `weight.js`, `recovery.js`, `connect.js`,
+  hint, pull-up tally), `log.js`, `progress.js`, `weight.js`, `records.js`, `recovery.js`, `connect.js`,
   `main.js` (sign-in + tabs).
 - Tabs: **Week** (`log`: goal rings for steps / workouts / minutes / running, pull-ups card
   (all-time / this week / best day), log a workout with optional exercises (sets × reps @ weight),
   Monday–Sunday week view), **Progress** (headline numbers incl. step totals + all-time step
-  tally; workouts / minutes / steps / running distance per week), **Recovery** (Oura sleep per
+  tally; workouts / minutes / steps / running distance per week), **Records** (per exercise:
+  max weight, estimated 1-rep max (Epley, sets of 10 reps or fewer), heaviest weight per rep range
+  1–3 / 4–6 / 7–10 / 11+, most reps in a set, total reps for bodyweight moves, recent sessions;
+  search + sort), **Recovery** (Oura sleep per
   night + readiness), **Weight**, and **Connections** (`connect`: link Garmin and Oura).
 - Tables (see `supabase/*.sql`), all with row-level security (owner only; signed-out
   visitors have no access):

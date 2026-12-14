@@ -15,12 +15,13 @@ $("signout").addEventListener("click", () => db.auth.signOut());
 $("signout-mobile").addEventListener("click", () => db.auth.signOut());
 
 let currentTab = localStorage.getItem("tab") || "log";
-if (!["log", "progress", "recovery", "weight", "connect"].includes(currentTab)) currentTab = "log";
+if (!["log", "progress", "records", "recovery", "weight", "connect"].includes(currentTab)) currentTab = "log";
 
 const PAGES = {
   log:      { title: "Your weekly momentum.", sub: "Keep showing up. Your future self will thank you." },
   progress: { title: "Progress over time.",   sub: "Every week adds up. Here's how yours are stacking." },
   weight:   { title: "Weight trend.",         sub: "One number a day; the line tells the story." },
+  records:  { title: "Personal records.",     sub: "Your best lifts and rep ranges for every exercise." },
   recovery: { title: "Rest & recovery.",      sub: "Sleep and readiness from your Oura ring." },
   connect:  { title: "Connections.",          sub: "Bring in data from your Garmin and Oura automatically." },
 };
@@ -36,6 +37,7 @@ function showTab(name) {
   if (name === "log") loadWeek();
   if (name === "progress") stale.progress ? loadProgress() : redrawVisibleCharts();
   if (name === "weight") stale.weight ? loadWeights() : redrawVisibleCharts();
+  if (name === "records") stale.records ? loadRecords() : renderRecords();
   if (name === "recovery") stale.recovery ? loadRecovery() : redrawVisibleCharts();
   if (name === "connect") loadConnections();
 }
@@ -52,7 +54,7 @@ db.auth.onAuthStateChange((_event, session) => {
   $("app").hidden = !signedIn;
   $("signout").hidden = !signedIn;
   if (signedIn && !signedInBefore) {
-    stale.progress = stale.weight = stale.recovery = true;
+    stale.progress = stale.weight = stale.recovery = stale.records = true;
     $("today-label").textContent = fmt(new Date(), { weekday: "long", month: "long", day: "numeric" });
     loadStreak();
     // Goals first (the rings need them), then let layout settle so charts can measure their width.

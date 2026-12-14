@@ -68,7 +68,7 @@ function typeTag(key) {
 }
 
 // Other tabs set this when workouts change, so Progress reloads next time it's opened.
-const stale = { progress: true, weight: true, recovery: true, connect: true };
+const stale = { progress: true, weight: true, recovery: true, connect: true, records: true };
 
 // ---------- Weekly goals (stored in Supabase, one row per person) ----------
 let goals = { workouts_per_week: 4, minutes_per_week: 150, run_distance: 10, run_unit: "mi", steps_per_day: 10000 };
