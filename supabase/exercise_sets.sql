@@ -38,3 +38,6 @@ create or replace function public.total_pullups() returns bigint
         from public.exercise_sets where user_id = auth.uid() and lower(exercise) = 'pull-up' $$;
 revoke execute on function public.total_pullups() from public, anon;
 grant execute on function public.total_pullups() to authenticated;
+
+-- Per-set logging: each set is saved as its own row (sets = 1) with its own reps and weight.
+alter table public.exercise_sets add column if not exists set_number smallint check (set_number between 1 and 20);

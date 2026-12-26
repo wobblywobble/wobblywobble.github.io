@@ -16,7 +16,7 @@ async function loadRecords() {
   const list = $("records-list");
   list.textContent = "Loading…";
   const { data, error } = await db.from("exercise_sets")
-    .select("performed_on, exercise, sets, reps, weight, weight_unit, created_at")
+    .select("performed_on, exercise, set_number, sets, reps, weight, weight_unit, created_at")
     .order("performed_on", { ascending: false }).order("created_at", { ascending: false }).limit(5000);
   if (error) { list.textContent = friendlyError(error); return; }
 
@@ -78,7 +78,7 @@ function renderRecords() {
 
     const top = document.createElement("div"); top.className = "record-top";
     if (s.maxRow) {
-      top.appendChild(tile("Max weight", wt(s.w(s.maxRow)), `${s.maxRow.sets} × ${s.maxRow.reps ?? "?"} · ${day(s.maxRow.performed_on)}`));
+      top.appendChild(tile("Max weight", wt(s.w(s.maxRow)), `${s.maxRow.reps ?? "?"} reps · ${day(s.maxRow.performed_on)}`));
       if (s.e1rm) top.appendChild(tile("Est. 1-rep max", wt(s.e1rm), "estimated from your best set"));
     }
     if (s.mostReps?.reps) top.appendChild(tile("Most reps in a set", String(s.mostReps.reps),
@@ -89,14 +89,14 @@ function renderRecords() {
     if (!s.bodyweightOnly) {
       const table = document.createElement("table"); table.className = "rep-table";
       const hr = table.createTHead().insertRow();
-      ["Rep range", "Heaviest", "Sets × reps", "Date"].forEach((t) => { const th = document.createElement("th"); th.textContent = t; hr.appendChild(th); });
+      ["Rep range", "Heaviest", "Reps", "Date"].forEach((t) => { const th = document.createElement("th"); th.textContent = t; hr.appendChild(th); });
       const body = table.createTBody();
       for (const rg of s.ranges) {
         const tr = body.insertRow();
         tr.insertCell().textContent = rg.label;
         if (rg.row) {
           tr.insertCell().textContent = wt(s.w(rg.row));
-          tr.insertCell().textContent = `${rg.row.sets} × ${rg.row.reps}`;
+          tr.insertCell().textContent = String(rg.row.reps);
           tr.insertCell().textContent = shortDate(parseISO(rg.row.performed_on));
         } else {
           const td = tr.insertCell(); td.colSpan = 3; td.className = "none"; td.textContent = "—";
@@ -116,7 +116,8 @@ function renderRecords() {
       const line = document.createElement("div"); line.className = "entry";
       const a = document.createElement("span"); a.textContent = day(d);
       const b = document.createElement("span"); b.className = "entry-val";
-      b.textContent = rows.map((r) => `${r.sets} × ${r.reps ?? "?"}${r.weight != null ? " @ " + wt(s.w(r)) : ""}`).join(", ");
+      const done = rows.filter((r) => r.reps != null || r.weight != null);
+      b.textContent = done.length ? setsSummary(done.map((r) => (r.weight == null ? r : { ...r, weight: round(s.w(r), 1), weight_unit: unit }))) : "done";
       line.append(a, b); ul.appendChild(line);
     });
     det.appendChild(ul);

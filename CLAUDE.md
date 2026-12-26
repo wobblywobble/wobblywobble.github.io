@@ -98,3 +98,12 @@
 - `goal_history` table (supabase/goal_history.sql): every goals save inserts a row with `effective_from` = Monday of that week, so past weeks are judged against the goals in effect then.
 - A week is "complete" when workouts, minutes, running and (if any step data exists) steps × 7 all meet that week's goals. The current week counts toward the streak only once complete.
 - Every 4-week streak milestone (4, 8, 12…) shows the "raise your goals" dialog once, suggesting ~10% higher goals. `user_goals.goal_prompt_week` records the last milestone week already prompted so it isn't shown twice.
+
+## Per-set logging and premade workouts (`fitness/exercises.js`)
+- Each exercise in the log form has 6 set boxes (reps + weight each, one lb/kg choice per exercise).
+  Each filled box is saved as its own `exercise_sets` row with `sets = 1` and `set_number` 1–6.
+  Exercises with no boxes filled aren't saved. Older rows (before Dec 2026) use `sets` > 1 with one row per exercise.
+- `setsSummary(rows)` merges identical neighbouring sets for display ("2 × 8 @ 95 lb, 1 × 6 @ 105 lb");
+  used in the week list, the "Last time" hint and Records → Recent sessions. Pull-up totals still use sets × reps.
+- "Quick start" buttons (Push day / Pull day / Leg day, `PREMADE_WORKOUTS`) switch the type to weight
+  lifting, fill in 6 exercises each and put the day name in Notes.

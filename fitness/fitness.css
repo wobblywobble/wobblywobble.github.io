@@ -273,3 +273,22 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .raise-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .raise-val { font-weight: 600; white-space: nowrap; }
 .raise-val s { color: var(--faint); font-weight: 400; margin-right: .2rem; }
+
+/* ---------- Premade workouts & per-set boxes ---------- */
+.premade { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .8rem; }
+.premade-label { font-size: .78rem; color: var(--muted); margin-right: .15rem; }
+.premade .chip { border-radius: 999px; padding: .45rem .9rem; font-size: .85rem; color: var(--text); }
+.premade .chip.on { border-color: var(--orange); background: color-mix(in srgb, var(--orange) 16%, var(--card)); font-weight: 600; }
+.set-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.set-box { border: 1px solid var(--line); border-radius: 10px; padding: .45rem; background: var(--card); display: flex; flex-direction: column; gap: .3rem; }
+.set-box.filled { border-color: color-mix(in srgb, #bbc891 55%, var(--line)); }
+.set-n { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.set-box input { margin: 0; padding: .45rem .5rem; font-size: 16px; background: var(--card-2); min-width: 0; width: 100%; }
+.set-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: .55rem 0 .3rem; font-size: .8rem; }
+.set-unit { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .8rem; color: var(--muted); }
+.set-unit select { margin: 0; width: auto; padding: .3rem .5rem; background: var(--card); }
+.set-tools .link-btn { font-size: .8rem; }
+.set-field { position: relative; display: block; }
+.set-field input { padding-right: 2.6rem; -moz-appearance: textfield; }
+.set-field input::-webkit-outer-spin-button, .set-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.set-suffix { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); font-size: .7rem; color: var(--muted); pointer-events: none; }

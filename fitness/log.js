@@ -90,7 +90,7 @@ async function loadWeek() {
   }
   const [{ data: steps }, { data: sets }] = await Promise.all([
     db.from("daily_steps").select("day, steps").gte("day", toISO(weekStart)).lte("day", toISO(end)),
-    db.from("exercise_sets").select("workout_id, exercise, sets, reps, weight, weight_unit")
+    db.from("exercise_sets").select("workout_id, exercise, set_number, sets, reps, weight, weight_unit, created_at")
       .gte("performed_on", toISO(weekStart)).lte("performed_on", toISO(end)).order("created_at"),
   ]);
   weekSteps = steps || [];
@@ -273,10 +273,17 @@ function workoutRow(r) {
   const line = document.createElement("div");
   line.append(typeTag(r.type), parts.length ? `  ${parts.join(" · ")}` : "");
   info.appendChild(line);
+  const byEx = new Map();
   for (const x of setsByWorkout[r.id] || []) {
+    const k = x.exercise.toLowerCase();
+    if (!byEx.has(k)) byEx.set(k, []);
+    byEx.get(k).push(x);
+  }
+  for (const rows of byEx.values()) {
     const e = document.createElement("div"); e.className = "ex-line";
-    const nm = document.createElement("span"); nm.textContent = x.exercise;
-    e.append(nm, ` ${setsText(x)}`);
+    const nm = document.createElement("span"); nm.textContent = rows[0].exercise;
+    const done = rows.filter((x) => x.reps != null || x.weight != null);
+    e.append(nm, done.length ? ` ${setsSummary(done)}` : "");
     info.appendChild(e);
   }
   if (r.notes) {

@@ -19,10 +19,36 @@ async function loadMyExercises() {
   }
 }
 
+const SET_BOXES = 6;
+
+// Premade workouts you can pick in one tap.
+const PREMADE_WORKOUTS = {
+  push: { label: "Push day", exercises: ["Bench press", "Overhead press", "Incline bench press", "Dip", "Lateral raise", "Tricep extension"] },
+  pull: { label: "Pull day", exercises: ["Pull-up", "Barbell row", "Lat pulldown", "Seated cable row", "Face pull", "Bicep curl"] },
+  legs: { label: "Leg day",  exercises: ["Back squat", "Romanian deadlift", "Bulgarian split squat", "Leg press", "Leg curl", "Calf raise"] },
+};
+
 function setsText(r) {
   const parts = [`${r.sets} × ${r.reps ?? "?"}`];
   parts.push(r.weight != null ? `@ ${round(Number(r.weight), 1)} ${r.weight_unit || ""}`.trim() : "bodyweight");
   return parts.join(" ");
+}
+
+// Text for one exercise's sets on one day, e.g. "2 × 8 @ 135 lb, 1 × 6 @ 145 lb".
+// Rows are either one-row-per-set (sets = 1) or older rows with a set count; identical
+// neighbouring sets are merged.
+function sortSets(rows) {
+  return [...rows].sort((a, b) => (a.set_number ?? 0) - (b.set_number ?? 0) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+}
+function setsSummary(rows) {
+  const groups = [];
+  for (const r of sortSets(rows)) {
+    const g = groups[groups.length - 1];
+    if (g && g.reps === r.reps && Number(g.weight) === Number(r.weight) && (g.weight == null) === (r.weight == null) && g.weight_unit === r.weight_unit)
+      g.sets += r.sets || 1;
+    else groups.push({ ...r, sets: r.sets || 1 });
+  }
+  return groups.map(setsText).join(", ");
 }
 
 // ---------- One exercise row in the log form ----------
@@ -50,21 +76,11 @@ function exerciseRow() {
   const custom = document.createElement("input");
   custom.className = "ex-custom"; custom.placeholder = "Exercise name"; custom.maxLength = 80; custom.hidden = true;
 
-  const num = (cls, label, ph2, attrs) => {
-    const l = document.createElement("label"); l.className = cls; l.textContent = label;
-    const i = document.createElement("input"); i.type = "number"; i.placeholder = ph2;
-    Object.assign(i, attrs); l.appendChild(i); return [l, i];
-  };
-  const [setsL, setsI] = num("ex-n", "Sets", "3", { min: 1, max: 100, step: 1, inputMode: "numeric" });
-  const [repsL, repsI] = num("ex-n", "Reps", "10", { min: 1, max: 1000, step: 1, inputMode: "numeric" });
-  const [wL, wI] = num("ex-w", "Weight", "opt.", { min: 0, max: 1999, step: 0.5, inputMode: "decimal" });
   const unit = document.createElement("select");
-  unit.className = "ex-unit";
+  unit.className = "ex-unit"; unit.setAttribute("aria-label", "Weight unit");
   unit.append(new Option("lb", "lb"), new Option("kg", "kg"));
   unit.value = prefs.weightUnit;
   unit.addEventListener("change", () => (prefs.weightUnit = unit.value));
-  const wWrap = document.createElement("span"); wWrap.className = "inline"; wL.appendChild(wWrap);
-  wWrap.append(wI, unit);
 
   const del = document.createElement("button");
   del.type = "button"; del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", "Remove exercise");
@@ -73,15 +89,64 @@ function exerciseRow() {
   const hint = document.createElement("div");
   hint.className = "ex-hint";
 
-  const nums = document.createElement("div");
-  nums.className = "ex-nums";
-  nums.append(setsL, repsL, wL);
+  // Six set boxes, each with its own reps and weight.
+  const grid = document.createElement("div");
+  grid.className = "set-grid";
+  const boxes = [];
+  const unitSuffixes = [];
+  unit.addEventListener("change", () => unitSuffixes.forEach((t) => (t.textContent = unit.value)));
+  for (let i = 1; i <= SET_BOXES; i++) {
+    const box = document.createElement("div"); box.className = "set-box";
+    const h = document.createElement("div"); h.className = "set-n"; h.textContent = `Set ${i}`;
+    const reps = document.createElement("input");
+    Object.assign(reps, { type: "number", min: 1, max: 1000, step: 1, inputMode: "numeric", placeholder: "–" });
+    reps.setAttribute("aria-label", `Set ${i} reps`);
+    const wt = document.createElement("input");
+    Object.assign(wt, { type: "number", min: 0, max: 1999, step: 0.5, inputMode: "decimal", placeholder: "–" });
+    wt.setAttribute("aria-label", `Set ${i} weight`);
+    const mark = () => box.classList.toggle("filled", reps.value !== "" || wt.value !== "");
+    reps.addEventListener("input", mark); wt.addEventListener("input", mark);
+    const field = (input, text) => {
+      const f = document.createElement("span"); f.className = "set-field";
+      const t = document.createElement("span"); t.className = "set-suffix"; t.textContent = text;
+      f.append(input, t); return [f, t];
+    };
+    const [rf] = field(reps, "reps");
+    const [wf, wSuffix] = field(wt, unit.value);
+    unitSuffixes.push(wSuffix);
+    box.append(h, rf, wf);
+    grid.appendChild(box);
+    boxes.push({ box, reps, wt, mark });
+  }
+
+  const tools = document.createElement("div"); tools.className = "set-tools";
+  const unitL = document.createElement("label"); unitL.className = "set-unit"; unitL.textContent = "Weight in";
+  unitL.appendChild(unit);
+  const copy = document.createElement("button");
+  copy.type = "button"; copy.className = "link-btn"; copy.textContent = "Copy set 1 to all";
+  copy.addEventListener("click", () => {
+    const [first, ...rest] = boxes;
+    rest.forEach((b) => { b.reps.value = first.reps.value; b.wt.value = first.wt.value; b.mark(); });
+  });
+  const clear = document.createElement("button");
+  clear.type = "button"; clear.className = "link-btn"; clear.textContent = "Clear";
+  clear.addEventListener("click", () => boxes.forEach((b) => { b.reps.value = ""; b.wt.value = ""; b.mark(); }));
+  tools.append(unitL, copy, clear);
 
   const top = document.createElement("div");
   top.className = "ex-top";
   top.append(pick, del);
 
-  row.append(top, custom, nums, hint);
+  row.append(top, custom, hint, grid, tools);
+
+  const fill = (sets) => {
+    boxes.forEach((b, i) => {
+      const x = sets[i];
+      b.reps.value = x?.reps ?? ""; b.wt.value = x?.weight ?? ""; b.mark();
+    });
+    const u = sets.find((x) => x.weight_unit)?.weight_unit;
+    if (u) { unit.value = u; unit.dispatchEvent(new Event("change")); }
+  };
 
   const name = () => (pick.value === "__custom" ? custom.value.trim() : pick.value);
   let lookup = 0;
@@ -90,20 +155,18 @@ function exerciseRow() {
     hint.replaceChildren();
     if (!n) return;
     const my = ++lookup;
-    const { data } = await db.from("exercise_sets").select("performed_on, sets, reps, weight, weight_unit")
-      .ilike("exercise", n.replace(/[%_]/g, "\\$&")).order("performed_on", { ascending: false }).order("created_at", { ascending: false }).limit(10);
+    const { data } = await db.from("exercise_sets").select("performed_on, set_number, sets, reps, weight, weight_unit, created_at")
+      .ilike("exercise", n.replace(/[%_]/g, "\\$&")).order("performed_on", { ascending: false }).order("created_at", { ascending: false }).limit(30);
     if (my !== lookup) return; // a newer choice replaced this one
     if (!data || !data.length) { hint.textContent = "First time logging this one 💪"; return; }
     const lastDay = data[0].performed_on;
-    const last = data.filter((r) => r.performed_on === lastDay);
+    const last = sortSets(data.filter((r) => r.performed_on === lastDay));
     const label = document.createElement("span");
-    label.textContent = `Last time · ${fmt(parseISO(lastDay), { month: "short", day: "numeric" })}: ${last.map(setsText).join(", ")}`;
+    label.textContent = `Last time · ${fmt(parseISO(lastDay), { month: "short", day: "numeric" })}: ${setsSummary(last)}`;
     const use = document.createElement("button");
     use.type = "button"; use.className = "link-btn"; use.textContent = "Use these";
-    use.addEventListener("click", () => {
-      setsI.value = last[0].sets ?? ""; repsI.value = last[0].reps ?? "";
-      wI.value = last[0].weight ?? ""; if (last[0].weight_unit) unit.value = last[0].weight_unit;
-    });
+    // Expand older "5 × 5" rows into one box per set.
+    use.addEventListener("click", () => fill(last.flatMap((r) => Array(Math.min(r.sets || 1, SET_BOXES)).fill(r)).slice(0, SET_BOXES)));
     hint.append(label, use);
   };
   pick.addEventListener("change", () => {
@@ -113,18 +176,24 @@ function exerciseRow() {
   });
   custom.addEventListener("change", showHistory);
 
+  // One saved row per filled set box.
   row._value = () => {
     const n = name();
-    if (!n) return null;
-    return {
-      exercise: n,
-      sets: Number(setsI.value) || 1,
-      reps: repsI.value ? Number(repsI.value) : null,
-      weight: wI.value !== "" ? Number(wI.value) : null,
-      weight_unit: wI.value !== "" ? unit.value : null,
-    };
+    if (!n) return [];
+    const out = [];
+    boxes.forEach((b, i) => {
+      if (b.reps.value === "" && b.wt.value === "") return;
+      out.push({
+        exercise: n, set_number: i + 1, sets: 1,
+        reps: b.reps.value ? Number(b.reps.value) : null,
+        weight: b.wt.value !== "" ? Number(b.wt.value) : null,
+        weight_unit: b.wt.value !== "" ? unit.value : null,
+      });
+    });
+    return out; // an exercise with no sets filled in (e.g. skipped from a preset) isn't saved
   };
-  row._set = (name0, sets0) => { pick.value = name0; if (sets0) setsI.value = sets0; showHistory(); };
+  row._set = (name0) => { pick.value = name0; showHistory(); };
+  row._name = name;
   return row;
 }
 
@@ -134,11 +203,27 @@ function addExerciseRow() {
   return row;
 }
 function exerciseValues() {
-  return [...$("exercise-list").children].map((r) => r._value()).filter(Boolean);
+  return [...$("exercise-list").children].flatMap((r) => r._value());
 }
-function clearExercises() { $("exercise-list").replaceChildren(); }
+function clearExercises() {
+  $("exercise-list").replaceChildren();
+  document.querySelectorAll("[data-premade]").forEach((x) => x.classList.remove("on"));
+}
 
 $("add-exercise").addEventListener("click", () => addExerciseRow().querySelector(".ex-pick").focus());
+
+// Premade Push / Pull / Leg day: switches to weight lifting and adds that day's exercises.
+document.querySelectorAll("[data-premade]").forEach((b) => b.addEventListener("click", () => {
+  const plan = PREMADE_WORKOUTS[b.dataset.premade];
+  if (selectedType !== "weightlifting") { selectedType = "weightlifting"; renderTypePicker(); }
+  const filled = [...$("exercise-list").children].filter((r) => r._name());
+  if (filled.length && !confirm(`Replace the exercises already in this workout with ${plan.label}?`)) return;
+  clearExercises();
+  plan.exercises.forEach((n) => addExerciseRow()._set(n));
+  document.querySelectorAll("[data-premade]").forEach((x) => x.classList.toggle("on", x === b));
+  const notes = $("w-notes");
+  if (!notes.value || Object.values(PREMADE_WORKOUTS).some((w) => w.label === notes.value)) notes.value = plan.label;
+}));
 
 // ---------- Pull-up tally ----------
 async function loadPullups() {
