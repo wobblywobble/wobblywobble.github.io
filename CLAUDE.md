@@ -108,11 +108,18 @@
 - "Quick start" buttons (Push day / Pull day / Leg day, `PREMADE_WORKOUTS`) switch the type to weight
   lifting, fill in 6 exercises each and put the day name in Notes.
 
-## Yearly step goal (`loadYearSteps` in `fitness/log.js`)
-- `user_goals.steps_per_year` (set to 5,000,000) and `steps_goal_year` (first year it counts: 2027).
-  Editable as "Steps per year" in the goals dialog; the raise-goals prompt leaves it unchanged.
-- Week tab card: steps this calendar year (sum of `daily_steps`), % of goal, a progress bar with an
-  on-pace marker, steps to go and steps needed per day. Before `steps_goal_year` it shows "Starts January 1".
+## Goals tab (`fitness/goals.js`) and yearly goals
+- Tables `yearly_goals` (year, kind = steps | run_distance | count, title, target, unit, sort) and
+  `goal_entries` (hand-logged items for `count` goals, e.g. one row per book; note = book title).
+  See `supabase/yearly_goals.sql`. Owner-only RLS.
+- 2027 goals created Dec 31, 2026: Walk 5 million steps, Run 1,300 miles, Read 24 books.
+- Progress: steps = sum of `daily_steps` in the year; run_distance = sum of running workouts (converted
+  to the goal's mi/km); count = sum of entries. Each card shows %, a bar with an on-pace marker,
+  ahead/behind, and what's needed per day (steps) or per week. New / edit / delete goals in a dialog;
+  year switcher; opens on this year, or the next year that has goals.
+- The Week tab's yearly step card (`loadYearSteps` in log.js) reads the `steps` goal from
+  `yearly_goals` (this year, else next year). `user_goals.steps_per_year` / `steps_goal_year` are no
+  longer used.
 
 ## Miles run counter (`loadMiles` in `fitness/log.js`)
 - Week tab card: total distance of all running workouts (manual + Garmin) all time, this year, this month

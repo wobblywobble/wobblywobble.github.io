@@ -15,10 +15,11 @@ $("signout").addEventListener("click", () => db.auth.signOut());
 $("signout-mobile").addEventListener("click", () => db.auth.signOut());
 
 let currentTab = localStorage.getItem("tab") || "log";
-if (!["log", "progress", "records", "recovery", "weight", "connect"].includes(currentTab)) currentTab = "log";
+if (!["log", "goals", "progress", "records", "recovery", "weight", "connect"].includes(currentTab)) currentTab = "log";
 
 const PAGES = {
   log:      { title: "Your weekly momentum.", sub: "Keep showing up. Your future self will thank you." },
+  goals:    { title: "Your goals.",           sub: "The big targets for the year, and how you're tracking." },
   progress: { title: "Progress over time.",   sub: "Every week adds up. Here's how yours are stacking." },
   weight:   { title: "Weight trend.",         sub: "One number a day; the line tells the story." },
   records:  { title: "Personal records.",     sub: "Your best lifts and rep ranges for every exercise." },
@@ -35,6 +36,7 @@ function showTab(name) {
   window.scrollTo(0, 0);
   for (const t of Object.keys(PAGES)) $("tab-" + t).hidden = t !== name;
   if (name === "log") loadWeek();
+  if (name === "goals") loadGoalsTab();
   if (name === "progress") stale.progress ? loadProgress() : redrawVisibleCharts();
   if (name === "weight") stale.weight ? loadWeights() : redrawVisibleCharts();
   if (name === "records") stale.records ? loadRecords() : renderRecords();
@@ -54,7 +56,7 @@ db.auth.onAuthStateChange((_event, session) => {
   $("app").hidden = !signedIn;
   $("signout").hidden = !signedIn;
   if (signedIn && !signedInBefore) {
-    stale.progress = stale.weight = stale.recovery = stale.records = true;
+    stale.progress = stale.weight = stale.recovery = stale.records = stale.goals = true;
     $("today-label").textContent = fmt(new Date(), { weekday: "long", month: "long", day: "numeric" });
     loadStreak();
     // Goals first (the rings need them), then let layout settle so charts can measure their width.

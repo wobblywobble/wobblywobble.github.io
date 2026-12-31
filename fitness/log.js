@@ -186,7 +186,6 @@ $("edit-goals").addEventListener("click", () => {
   $("g-minutes").value = goals.minutes_per_week;
   $("g-distance").value = goals.run_distance;
   $("g-steps").value = goals.steps_per_day;
-  $("g-year-steps").value = goals.steps_per_year || "";
   $("g-unit").value = goals.run_unit;
   $("goals-msg").textContent = "";
   $("goals-dialog").showModal();
@@ -200,7 +199,6 @@ $("goals-form").addEventListener("submit", async (e) => {
     run_distance: Number($("g-distance").value),
     run_unit: $("g-unit").value,
     steps_per_day: Number($("g-steps").value),
-    steps_per_year: $("g-year-steps").value ? Number($("g-year-steps").value) : null,
   };
   flash($("goals-msg"), "Saving…");
   const error = await saveGoals(next);
@@ -315,53 +313,37 @@ function workoutRow(r) {
 
 renderTypePicker();
 
-// ---------- Yearly step goal ----------
+// ---------- Yearly step goal (from the Goals tab) ----------
 async function loadYearSteps() {
   const card = $("year-steps-card");
-  const goal = Number(goals.steps_per_year) || 0;
-  card.hidden = !goal;
-  if (!goal) return;
-  const today = new Date();
-  const year = Math.max(today.getFullYear(), Number(stepsGoalYear) || 0);
-  const notStarted = year > today.getFullYear();
-  const now = notStarted ? new Date(year, 0, 1) : today;
-  const jan1 = new Date(year, 0, 1), dec31 = new Date(year, 11, 31);
-  const { data, error } = await db.from("daily_steps").select("day, steps")
-    .gte("day", toISO(jan1)).lte("day", toISO(dec31)).limit(400);
-  if (error) { $("ys-sub").textContent = friendlyError(error); return; }
-  const total = (data || []).reduce((s, r) => s + (Number(r.steps) || 0), 0);
-  const daysInYear = Math.round((dec31 - jan1) / 864e5) + 1;
-  const dayOfYear = Math.round((new Date(year, now.getMonth(), now.getDate()) - jan1) / 864e5) + 1;
-  const daysLeft = daysInYear - dayOfYear; // not counting today
-  if (notStarted) {
-    $("ys-title").textContent = `${year} step goal`;
-    $("ys-total").textContent = "0";
-    $("ys-goal").textContent = `of ${stepsText(goal)} steps`;
-    $("ys-bar").style.width = "0%"; $("ys-pace").style.left = "0%";
-    $("ys-pct").textContent = "0%";
-    $("ys-left").textContent = stepsText(goal);
-    $("ys-need").textContent = stepsText(Math.ceil(goal / daysInYear));
-    $("ys-sub").textContent = `Starts January 1, ${year}`;
-    $("ys-sub").classList.remove("behind");
-    return;
-  }
+  let g = null;
+  try {
+    const y = new Date().getFullYear();
+    for (const year of [y, y + 1]) {
+      g = (await goalsWithProgress(year)).find((x) => x.kind === "steps");
+      if (g) break;
+    }
+  } catch (e) { g = null; }
+  card.hidden = !g;
+  if (!g) return;
+  const { days, elapsed } = g.span;
+  const total = g.done, goal = g.target;
   const pct = Math.min(100, (total / goal) * 100);
-  const pacePct = (dayOfYear / daysInYear) * 100;
-  const onPace = Math.round(goal * dayOfYear / daysInYear);
-  const diff = total - onPace;
-
-  $("ys-title").textContent = `${year} step goal`;
+  $("ys-title").textContent = `${g.year} step goal`;
   $("ys-total").textContent = stepsText(total);
   $("ys-goal").textContent = `of ${stepsText(goal)} steps`;
   $("ys-bar").style.width = pct + "%";
-  $("ys-pace").style.left = pacePct + "%";
+  $("ys-pace").style.left = (elapsed / days) * 100 + "%";
+  $("ys-pace").hidden = elapsed === 0 || elapsed >= days;
   $("ys-pct").textContent = `${round(pct, 1)}%`;
+  const remainingDays = Math.max(1, days - elapsed + 1);
   $("ys-left").textContent = total >= goal ? "Goal reached 🎉" : stepsText(goal - total);
-  $("ys-need").textContent = total >= goal ? "—" : stepsText(Math.ceil((goal - total) / Math.max(1, daysLeft + 1)));
-  $("ys-sub").textContent = total >= goal
-    ? `You hit ${stepsText(goal)} steps this year!`
+  $("ys-need").textContent = total >= goal ? "—" : stepsText(Math.ceil((goal - total) / (elapsed === 0 ? days : remainingDays)));
+  const diff = total - Math.round(goal * elapsed / days);
+  $("ys-sub").textContent = total >= goal ? `You hit ${stepsText(goal)} steps this year!`
+    : elapsed === 0 ? `Starts January 1, ${g.year}`
     : diff >= 0 ? `${stepsText(diff)} steps ahead of pace` : `${stepsText(-diff)} steps behind pace`;
-  $("ys-sub").classList.toggle("behind", diff < 0 && total < goal);
+  $("ys-sub").classList.toggle("behind", elapsed > 0 && diff < 0 && total < goal);
 }
 
 // ---------- Miles run counter ----------
