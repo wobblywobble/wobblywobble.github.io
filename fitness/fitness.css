@@ -306,3 +306,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .ys-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--orange); margin-right: .35rem; vertical-align: -1px; }
 .ys-key.pace { width: 2px; border-radius: 1px; background: var(--text); height: 12px; }
 .ys-side { display: flex; gap: 2rem; }
+
+.pullups.miles { grid-template-columns: 1fr; }
+.mi-side { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: .5rem 1.75rem; }
+@media (min-width: 700px) { .pullups.miles { grid-template-columns: 1fr auto; } }

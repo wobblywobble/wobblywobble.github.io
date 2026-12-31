@@ -99,6 +99,7 @@ async function loadWeek() {
   loadPullups();
   loadGoalWeeks();
   loadYearSteps();
+  loadMiles();
   renderRings(data);
   renderSummary(data);
   renderDays(data);
@@ -361,4 +362,33 @@ async function loadYearSteps() {
     ? `You hit ${stepsText(goal)} steps this year!`
     : diff >= 0 ? `${stepsText(diff)} steps ahead of pace` : `${stepsText(-diff)} steps behind pace`;
   $("ys-sub").classList.toggle("behind", diff < 0 && total < goal);
+}
+
+// ---------- Miles run counter ----------
+async function loadMiles() {
+  const unit = prefs.distanceUnit;
+  const { data, error } = await db.from("workouts").select("workout_date, distance, distance_unit")
+    .eq("type", "running").limit(10000);
+  if (error) { $("mi-sub").textContent = friendlyError(error); return; }
+  const now = new Date();
+  const yearStart = `${now.getFullYear()}-01-01`;
+  const monthStart = toISO(new Date(now.getFullYear(), now.getMonth(), 1));
+  let total = 0, year = 0, month = 0, longest = 0;
+  const withDistance = (data || []).filter((r) => r.distance != null && Number(r.distance) > 0);
+  for (const r of withDistance) {
+    const d = distanceIn(Number(r.distance) || 0, r.distance_unit || "mi", unit);
+    total += d;
+    if (r.workout_date >= yearStart) year += d;
+    if (r.workout_date >= monthStart) month += d;
+    longest = Math.max(longest, d);
+  }
+  const n = (v) => round(v, 1).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const runs = withDistance.length;
+  $("mi-label").textContent = unit === "km" ? "Kilometers run" : "Miles run";
+  $("mi-total").textContent = n(total);
+  $("mi-sub").textContent = `all time · ${runs.toLocaleString()} run${runs === 1 ? "" : "s"}`;
+  $("mi-year-label").textContent = `In ${now.getFullYear()}`;
+  $("mi-year").textContent = n(year);
+  $("mi-month").textContent = n(month);
+  $("mi-long").textContent = longest ? n(longest) : "—";
 }

@@ -113,3 +113,7 @@
   Editable as "Steps per year" in the goals dialog; the raise-goals prompt leaves it unchanged.
 - Week tab card: steps this calendar year (sum of `daily_steps`), % of goal, a progress bar with an
   on-pace marker, steps to go and steps needed per day. Before `steps_goal_year` it shows "Starts January 1".
+
+## Miles run counter (`loadMiles` in `fitness/log.js`)
+- Week tab card: total distance of all running workouts (manual + Garmin) all time, this year, this month
+  and longest run, converted to the preferred distance unit (labelled "Miles run" for mi).
