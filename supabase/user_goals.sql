@@ -23,3 +23,9 @@ create policy "Update own goals" on public.user_goals for update to authenticate
 -- Signed-in users can read, add and update only (rules above still apply).
 revoke all on public.user_goals from anon;
 revoke truncate, references, trigger, delete on public.user_goals from authenticated;
+
+-- Yearly step goal (e.g. 5,000,000), shown as a progress card on the Week tab.
+alter table public.user_goals add column if not exists steps_per_year integer check (steps_per_year between 1000 and 100000000);
+alter table public.goal_history add column if not exists steps_per_year integer;
+-- First year the yearly step goal applies to (set to 2027 when the goal was created on Dec 31, 2026).
+alter table public.user_goals add column if not exists steps_goal_year integer;

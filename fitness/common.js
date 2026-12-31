@@ -71,11 +71,12 @@ function typeTag(key) {
 const stale = { progress: true, weight: true, recovery: true, connect: true, records: true };
 
 // ---------- Weekly goals (stored in Supabase, one row per person) ----------
-let goals = { workouts_per_week: 4, minutes_per_week: 150, run_distance: 10, run_unit: "mi", steps_per_day: 10000 };
+let goals = { workouts_per_week: 4, minutes_per_week: 150, run_distance: 10, run_unit: "mi", steps_per_day: 10000, steps_per_year: 5000000 };
 async function loadGoals() {
-  const { data } = await db.from("user_goals").select("workouts_per_week, minutes_per_week, run_distance, run_unit, steps_per_day, goal_prompt_week").maybeSingle();
-  if (data) { goalPromptWeek = data.goal_prompt_week; delete data.goal_prompt_week; goals = { ...data, run_distance: Number(data.run_distance) }; }
+  const { data } = await db.from("user_goals").select("workouts_per_week, minutes_per_week, run_distance, run_unit, steps_per_day, steps_per_year, steps_goal_year, goal_prompt_week").maybeSingle();
+  if (data) { goalPromptWeek = data.goal_prompt_week; delete data.goal_prompt_week; stepsGoalYear = data.steps_goal_year; delete data.steps_goal_year; goals = { ...data, run_distance: Number(data.run_distance) }; }
 }
+let stepsGoalYear = null; // first year the yearly step goal counts
 let goalPromptWeek = null; // last 4-week milestone you were asked about
 async function saveGoals(next) {
   const { error } = await db.from("user_goals").upsert({ ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });

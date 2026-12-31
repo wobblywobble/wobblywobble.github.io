@@ -292,3 +292,17 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .set-field input { padding-right: 2.6rem; -moz-appearance: textfield; }
 .set-field input::-webkit-outer-spin-button, .set-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .set-suffix { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); font-size: .7rem; color: var(--muted); pointer-events: none; }
+
+/* ---------- Yearly step goal ---------- */
+.ys-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .9rem; }
+.ys-total { font-family: var(--display); font-weight: 700; font-size: 3rem; line-height: 1; margin: .2rem 0 .15rem; }
+.ys-goal { font-size: .95rem; color: var(--muted); margin-bottom: .35rem; }
+.ys-pct { font-family: var(--display); font-weight: 700; font-size: 1.9rem; color: var(--orange); }
+#ys-sub.behind { color: var(--text); }
+.ys-track { position: relative; height: 14px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); }
+.ys-bar { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: var(--orange); transition: width .6s ease; }
+.ys-pace { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
+.ys-legend { display: flex; gap: 1rem; font-size: .75rem; color: var(--muted); margin: .55rem 0 1rem; }
+.ys-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--orange); margin-right: .35rem; vertical-align: -1px; }
+.ys-key.pace { width: 2px; border-radius: 1px; background: var(--text); height: 12px; }
+.ys-side { display: flex; gap: 2rem; }

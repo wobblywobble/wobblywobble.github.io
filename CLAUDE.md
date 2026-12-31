@@ -107,3 +107,9 @@
   used in the week list, the "Last time" hint and Records → Recent sessions. Pull-up totals still use sets × reps.
 - "Quick start" buttons (Push day / Pull day / Leg day, `PREMADE_WORKOUTS`) switch the type to weight
   lifting, fill in 6 exercises each and put the day name in Notes.
+
+## Yearly step goal (`loadYearSteps` in `fitness/log.js`)
+- `user_goals.steps_per_year` (set to 5,000,000) and `steps_goal_year` (first year it counts: 2027).
+  Editable as "Steps per year" in the goals dialog; the raise-goals prompt leaves it unchanged.
+- Week tab card: steps this calendar year (sum of `daily_steps`), % of goal, a progress bar with an
+  on-pace marker, steps to go and steps needed per day. Before `steps_goal_year` it shows "Starts January 1".

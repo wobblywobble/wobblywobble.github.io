@@ -106,6 +106,7 @@ function suggestGoals(g) {
     run_distance: Math.max(g.run_distance + 0.5, rHalf(g.run_distance * 1.1)),
     run_unit: g.run_unit,
     steps_per_day: Math.min(100000, Math.max(g.steps_per_day + 500, r500(g.steps_per_day * 1.1))),
+    steps_per_year: g.steps_per_year, // the yearly goal stays as you set it
   };
 }
 let pendingMilestone = null;
